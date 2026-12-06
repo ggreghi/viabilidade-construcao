@@ -1,0 +1,11 @@
+{
+  "name": "regras-testes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Testes das Security Rules. Fica fora dos workspaces de proposito: o @firebase/rules-unit-testing puxa uma versao diferente do SDK do Firestore, e duas copias do SDK na mesma arvore quebram o app com 'Type does not match the expected instance'.",
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0"
+  }
+}

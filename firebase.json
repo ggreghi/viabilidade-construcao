@@ -1,0 +1,47 @@
+{
+  "hosting": {
+    "public": "apps/web/dist/web/browser",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "headers": [
+      {
+        "comentario": "Base: nada é cacheado por padrão. Pega as navegações ('/', '/projetos', ...), que são reescritas para o index.html mas casam pelo caminho pedido, não pelo arquivo servido. Sem isto elas herdam o max-age=3600 do Hosting e, depois de um deploy, o navegador serve um shell antigo apontando para chunks que já foram apagados.",
+        "source": "**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      },
+      {
+        "comentario": "Sobrescreve a base para os arquivos com hash no nome, que podem ser cacheados para sempre. Regra posterior vence em caso de empate.",
+        "source": "**/*.@(js|css|woff2|woff|ttf|png|jpg|webp|svg|ico)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "comentario": "Exceções: estes três não têm hash no nome e precisam ser sempre revalidados, senão a atualização do app nunca chega.",
+        "source": "/@(index.html|ngsw.json|manifest.webmanifest|ngsw-worker.js|firebase-messaging-sw.js)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "*.log", "src", "tsconfig.json", "esbuild.mjs"]
+    }
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
+    "firestore": { "port": 8080 },
+    "hosting": { "port": 5000 },
+    "storage": { "port": 9199 },
+    "ui": { "enabled": true, "port": 4000 },
+    "singleProjectMode": true
+  }
+}

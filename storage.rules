@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Fotos do diário de obra e notas fiscais dos lançamentos.
+// O acesso espelha o do Firestore: só membros do projeto, e o papel vem do
+// documento do projeto — nunca do caminho do arquivo.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function projeto(projetoId) {
+      return firestore.get(/databases/(default)/documents/projetos/$(projetoId)).data;
+    }
+
+    function membroDe(projetoId) {
+      return autenticado() && request.auth.uid in projeto(projetoId).membrosIds;
+    }
+
+    function editorDe(projetoId) {
+      return membroDe(projetoId)
+        && projeto(projetoId).membros[request.auth.uid] in ['dono', 'editor'];
+    }
+
+    function arquivoAceitavel() {
+      return request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|heic)|application/pdf');
+    }
+
+    // projetos/{projetoId}/diario/...  e  projetos/{projetoId}/notas/...
+    match /projetos/{projetoId}/{pasta}/{arquivo} {
+      allow read: if membroDe(projetoId);
+      allow write: if editorDe(projetoId) && arquivoAceitavel();
+      allow delete: if editorDe(projetoId);
+    }
+
+    // Relatórios de viabilidade em PDF, gerados pelas Functions.
+    match /relatorios/{projetoId}/{arquivo} {
+      allow read: if membroDe(projetoId);
+      allow write: if false;
+    }
+
+    match /{todos=**} {
+      allow read, write: if false;
+    }
+  }
+}

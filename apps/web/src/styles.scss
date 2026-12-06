@@ -1,0 +1,411 @@
+@use '@angular/material' as mat;
+
+/* ---------------------------------------------------------------------------
+   Tema do Angular Material + tokens próprios.
+
+   A paleta é definida em `:root` por inteiro, e só os tokens que mudam são
+   redefinidos no escuro. O tema segue o sistema por padrão, e o atributo
+   `data-tema` no <html> permite a escolha explícita do usuário.
+--------------------------------------------------------------------------- */
+
+html {
+  color-scheme: light dark;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+html[data-tema='claro'] {
+  color-scheme: light;
+}
+
+html[data-tema='escuro'] {
+  color-scheme: dark;
+}
+
+:root {
+  /* superfícies e texto — tema claro */
+  --fundo: #f6f7f9;
+  --superficie: #ffffff;
+  --superficie-2: #f0f2f5;
+  --borda: #dfe3e8;
+  --borda-forte: #c4cad1;
+  --texto: #1f2933;
+  --texto-suave: #677283;
+  --trilho: #e6e9ed;
+  --sombra: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%);
+
+  /* semântica do semáforo */
+  --verde: #15754a;
+  --verde-fundo: #e7f5ee;
+  --amarelo: #8a6000;
+  --amarelo-fundo: #fcf3e0;
+  --vermelho: #a52a2a;
+  --vermelho-fundo: #fbebeb;
+  --cor-estimado: #7c5cbf;
+
+  /* séries dos gráficos */
+  --serie-0: #2563a8;
+  --serie-1: #0d8c80;
+  --serie-2: #9a6b00;
+  --serie-3: #7c4dbd;
+  --serie-4: #b85a2a;
+  --serie-5: #4a7a28;
+
+  /* medidas */
+  --raio: 12px;
+  --largura-maxima: 1180px;
+
+  /* ---------------------------------------------------------------------
+     Escala tipográfica fechada.
+
+     Seis tamanhos e nada fora disso. A tela tinha doze, sendo cinco entre
+     16 e 18,4 px — diferença que ninguém enxerga e inconsistência que
+     aparece. O piso é 11 px: abaixo disso não se lê número no sol.
+  --------------------------------------------------------------------- */
+  --t-titulo: 1.375rem; /* 22px — título de página */
+  --t-numero: 1.625rem; /* 26px — número de indicador primário */
+  --t-secao: 1rem; /*       16px — título de cartão */
+  --t-corpo: 0.875rem; /*   14px — texto corrido */
+  --t-apoio: 0.8125rem; /*  13px — notas e explicações */
+  --t-rotulo: 0.6875rem; /* 11px — rótulo em caixa alta */
+}
+
+:root:not([data-tema='claro']) {
+  @media (prefers-color-scheme: dark) {
+    --fundo: #14181d;
+    --superficie: #1b2027;
+    --superficie-2: #232931;
+    --borda: #2f3741;
+    --borda-forte: #44505d;
+    --texto: #e8ecf1;
+    --texto-suave: #9aa6b4;
+    --trilho: #2a313a;
+    --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 3px rgb(0 0 0 / 30%);
+
+    --verde: #4ec38a;
+    --verde-fundo: #16301f;
+    --amarelo: #e0a93c;
+    --amarelo-fundo: #322713;
+    --vermelho: #ef7d7d;
+    --vermelho-fundo: #351b1b;
+    --cor-estimado: #b49bf0;
+
+    --serie-0: #68a8e8;
+    --serie-1: #45c4b6;
+    --serie-2: #ddab46;
+    --serie-3: #b094ef;
+    --serie-4: #e59566;
+    --serie-5: #8fc062;
+  }
+}
+
+html[data-tema='escuro'] {
+  --fundo: #14181d;
+  --superficie: #1b2027;
+  --superficie-2: #232931;
+  --borda: #2f3741;
+  --borda-forte: #44505d;
+  --texto: #e8ecf1;
+  --texto-suave: #9aa6b4;
+  --trilho: #2a313a;
+  --sombra: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 3px rgb(0 0 0 / 30%);
+
+  --verde: #4ec38a;
+  --verde-fundo: #16301f;
+  --amarelo: #e0a93c;
+  --amarelo-fundo: #322713;
+  --vermelho: #ef7d7d;
+  --vermelho-fundo: #351b1b;
+  --cor-estimado: #b49bf0;
+
+  --serie-0: #68a8e8;
+  --serie-1: #45c4b6;
+  --serie-2: #ddab46;
+  --serie-3: #b094ef;
+  --serie-4: #e59566;
+  --serie-5: #8fc062;
+}
+
+/* --------------------------------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: Roboto, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* A página nunca rola na horizontal: tabela larga rola dentro do próprio quadro. */
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+
+p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--serie-0);
+}
+
+/* Utilitários usados pelas páginas ---------------------------------------- */
+
+.conteudo {
+  width: 100%;
+  max-width: var(--largura-maxima);
+  margin: 0 auto;
+  padding: 1rem 1rem 4rem;
+}
+
+.cartao {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 1rem 1.1rem;
+}
+
+.cartao__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.15rem;
+}
+
+.cartao__titulo h2,
+.cartao__titulo h3 {
+  font-size: var(--t-secao);
+}
+
+.cartao__apoio {
+  font-size: var(--t-apoio);
+  color: var(--texto-suave);
+  margin-bottom: 0.9rem;
+  /* Linha longa demais cansa; 70ch é o limite confortável de leitura. */
+  max-width: 70ch;
+}
+
+.secao {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.grade-indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: 0.6rem;
+}
+
+.grade-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.15rem 0.8rem;
+}
+
+/* Qualquer tabela larga rola dentro deste quadro, não na página. */
+.rolagem {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem;
+}
+
+table.tabela {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: var(--t-corpo);
+}
+
+table.tabela th {
+  text-align: left;
+  font-size: var(--t-rotulo);
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+  /* O cabeçalho continua visível ao rolar uma tabela de 24 linhas. */
+  position: sticky;
+  top: 0;
+  background: var(--superficie);
+  z-index: 1;
+}
+
+table.tabela td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+table.tabela .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aviso {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: var(--t-apoio);
+  line-height: 1.5;
+}
+
+.aviso mat-icon {
+  flex: none;
+  font-size: 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.aviso--erro {
+  background: var(--vermelho-fundo);
+  border-color: color-mix(in srgb, var(--vermelho) 35%, transparent);
+  color: var(--vermelho);
+}
+
+.aviso--atencao {
+  background: var(--amarelo-fundo);
+  border-color: color-mix(in srgb, var(--amarelo) 35%, transparent);
+  color: var(--amarelo);
+}
+
+.aviso--info {
+  background: var(--superficie-2);
+  border-color: var(--borda);
+  color: var(--texto-suave);
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--t-rotulo);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  background: var(--superficie-2);
+  color: var(--texto-suave);
+  border: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+.etiqueta--verde {
+  background: var(--verde-fundo);
+  color: var(--verde);
+  border-color: color-mix(in srgb, var(--verde) 30%, transparent);
+}
+
+.etiqueta--amarelo {
+  background: var(--amarelo-fundo);
+  color: var(--amarelo);
+  border-color: color-mix(in srgb, var(--amarelo) 30%, transparent);
+}
+
+.etiqueta--vermelho {
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
+  border-color: color-mix(in srgb, var(--vermelho) 30%, transparent);
+}
+
+.num-verde {
+  color: var(--verde);
+}
+.num-vermelho {
+  color: var(--vermelho);
+}
+
+/* ---------------------------------------------------------------------------
+   Densidade dos formulários.
+
+   O campo do Material vinha com 76 px de altura total. Com 11 campos na tela
+   de Terreno e 12 em Ajustes, isso era quase mil pixels só de formulário para
+   digitar meia dúzia de números. Aqui cai para ~56 px, sem reduzir a área de
+   toque do input em si.
+--------------------------------------------------------------------------- */
+.mat-mdc-form-field {
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-filled-label-display: block;
+}
+
+.mat-mdc-form-field-subscript-wrapper {
+  font-size: var(--t-rotulo);
+  line-height: 1.35;
+}
+
+/* A dica some do fluxo quando está vazia, em vez de reservar uma linha. */
+.mat-mdc-form-field:not(.mat-mdc-form-field-has-hint)
+  .mat-mdc-form-field-subscript-wrapper:not(:has(mat-error)):not(:has(mat-hint)) {
+  display: none;
+}
+
+.mat-mdc-form-field-hint {
+  font-size: var(--t-rotulo);
+}
+
+/* ---------------------------------------------------------------------------
+   Alvos de toque.
+
+   O padrão do Material é 40px de altura em botão e caixa de seleção. Metade
+   das sessões deste app acontece no celular, em pé no canteiro, às vezes de
+   luva — 44px é o mínimo que se acerta sem olhar com atenção.
+--------------------------------------------------------------------------- */
+.mat-mdc-unelevated-button,
+.mat-mdc-raised-button,
+.mat-mdc-outlined-button,
+.mat-mdc-button {
+  --mdc-text-button-container-height: 44px;
+  --mdc-filled-button-container-height: 44px;
+  --mdc-outlined-button-container-height: 44px;
+  --mdc-protected-button-container-height: 44px;
+  min-height: 44px;
+}
+
+/* A caixa de seleção fica de fora: o Material já renderiza dentro dela um
+   `.mat-mdc-checkbox-touch-target` de 48×48, mesmo o desenho tendo 40. */
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .nao-imprimir {
+    display: none !important;
+  }
+}

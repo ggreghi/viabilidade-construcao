@@ -1,0 +1,29 @@
+{
+  "name": "functions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud Functions do painel de viabilidade: consolidação de indicadores, relatório em PDF e alertas.",
+  "main": "lib/index.js",
+  "scripts": {
+    "checar": "tsc -p tsconfig.json --noEmit",
+    "build": "npm run checar && node esbuild.mjs",
+    "observar": "node esbuild.mjs --watch",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.0",
+    "pdfkit": "^0.15.1"
+  },
+  "_comentario": "@construcao/calculo NÃO entra aqui de propósito. O Cloud Build roda `npm install` nesta pasta e o pacote não existe no registro público — declará-lo quebra o deploy com E404. Ele é resolvido localmente pelo workspace e vai empacotado dentro de lib/index.js pelo esbuild.",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pdfkit": "^0.13.9",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.9.2"
+  }
+}

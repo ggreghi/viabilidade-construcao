@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Vale Construir">
+  <rect width="64" height="64" rx="14" fill="#2563a8"/>
+  <path d="M14 34 32 19l18 15v13a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V34Z" fill="#fff" opacity=".95"/>
+  <path d="M10 34 32 16l22 18" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23 45v-8h7v8" fill="#2563a8"/>
+  <path d="M34 31h8v6h-8z" fill="#2563a8" opacity=".55"/>
+</svg>

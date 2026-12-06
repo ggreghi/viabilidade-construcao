@@ -1,0 +1,22 @@
+node_modules/
+dist/
+lib/
+.angular/
+*.log
+npm-debug.log*
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+dados-exemplo/
+
+# Editores e sistema
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,130 @@
+rules_version = '2';
+
+// Regras de acesso do Painel de Viabiliade de Obra.
+//
+// Princípio: projeto de um usuário é invisível para todos os outros. O acesso
+// é sempre derivado da lista de membros gravada no próprio documento do
+// projeto, nunca de um campo que o cliente possa inventar.
+//
+// `membros`    — mapa de uid para papel: "dono" | "editor" | "leitor".
+// `membrosIds` — o mesmo conjunto de uids em array, porque é o único formato
+//                que o Firestore consegue consultar com array-contains.
+// `consolidado`— indicadores gravados pelas Cloud Functions. O cliente lê,
+//                mas nunca escreve: senão alguém poderia falsear a margem.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // ---- acesso ao próprio documento do projeto ----------------------------
+
+    function membroDireto() {
+      return autenticado() && uid() in resource.data.membrosIds;
+    }
+
+    function papelDireto() {
+      return resource.data.membros[uid()];
+    }
+
+    function editorDireto() {
+      return membroDireto() && papelDireto() in ['dono', 'editor'];
+    }
+
+    function donoDireto() {
+      return membroDireto() && papelDireto() == 'dono';
+    }
+
+    function naoMexeuEm(campos) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(campos);
+    }
+
+    function membrosCoerentes() {
+      let d = request.resource.data;
+      return d.membros is map
+        && d.membrosIds is list
+        && d.membros.keys().hasAll(d.membrosIds)
+        && d.membrosIds.hasAll(d.membros.keys());
+    }
+
+    // ---- acesso às subcoleções, via leitura do projeto pai -----------------
+
+    function projeto(projetoId) {
+      return get(/databases/$(database)/documents/projetos/$(projetoId)).data;
+    }
+
+    function membroDe(projetoId) {
+      return autenticado() && uid() in projeto(projetoId).membrosIds;
+    }
+
+    function editorDe(projetoId) {
+      return membroDe(projetoId) && projeto(projetoId).membros[uid()] in ['dono', 'editor'];
+    }
+
+    // -----------------------------------------------------------------------
+    // Perfil do usuário
+    // -----------------------------------------------------------------------
+    match /usuarios/{usuarioId} {
+      allow read, write: if autenticado() && usuarioId == uid();
+    }
+
+    // -----------------------------------------------------------------------
+    // Referências de mercado (CUB, percentuais, alíquotas)
+    // Leitura para qualquer usuário autenticado; escrita só pelo console ou
+    // pelas Functions, que usam o Admin SDK e não passam por estas regras.
+    // -----------------------------------------------------------------------
+    match /referencias/{versao} {
+      allow read: if autenticado();
+      allow write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Projetos
+    // -----------------------------------------------------------------------
+    match /projetos/{projetoId} {
+      allow get: if membroDireto();
+      allow list: if membroDireto();
+
+      allow create: if autenticado()
+                    && request.resource.data.membros[uid()] == 'dono'
+                    && request.resource.data.criadoPor == uid()
+                    && membrosCoerentes();
+
+      // Editor altera o projeto, mas não o consolidado nem a lista de membros.
+      // Só o dono mexe em quem tem acesso.
+      allow update: if editorDireto()
+                    && naoMexeuEm(['consolidado', 'criadoPor'])
+                    && (donoDireto() ? membrosCoerentes() : naoMexeuEm(['membros', 'membrosIds']));
+
+      allow delete: if donoDireto();
+    }
+
+    // Etapas, pré-obra, indiretos, insumos, cotações, lançamentos e diário.
+    match /projetos/{projetoId}/{documentos=**} {
+      allow read: if membroDe(projetoId);
+      allow write: if editorDe(projetoId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Snapshots mensais de indicadores.
+    // Ficam fora de /projetos de propósito: são gravados exclusivamente pelas
+    // Cloud Functions, e dentro de /projetos a regra de subcoleção acima
+    // deixaria qualquer editor reescrever o histórico.
+    // -----------------------------------------------------------------------
+    match /snapshots/{projetoId}/meses/{aaaamm} {
+      allow read: if membroDe(projetoId);
+      allow write: if false;
+    }
+
+    // Tudo o que não foi explicitamente liberado acima fica negado.
+    match /{documento=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "construcao",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel de viabilidade e controle de custos para construir e vender casas.",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "functions"
+  ],
+  "scripts": {
+    "dev": "concurrently -n calculo,web -c cyan,green \"npm run observar -w @construcao/calculo\" \"npm start -w web\"",
+    "emuladores": "node scripts/emuladores.mjs",
+    "seed": "node scripts/seed.mjs",
+    "testes": "npm run build -w @construcao/calculo && npm test -w @construcao/calculo && npm run test:regras",
+    "test:regras": "npm --prefix scripts/regras install --no-audit --no-fund && firebase emulators:exec --only firestore,storage \"node scripts/regras/testar-regras.mjs\"",
+    "build": "npm run build -w @construcao/calculo && npm run build -w functions && npm run build -w web",
+    "deploy": "npm run build && firebase deploy",
+    "deploy:web": "npm run build -w @construcao/calculo && npm run build -w web && firebase deploy --only hosting",
+    "deploy:functions": "npm run build -w @construcao/calculo && npm run build -w functions && firebase deploy --only functions",
+    "preview": "npm run build && firebase hosting:channel:deploy preview",
+    "conferir:producao": "node scripts/conferir-producao.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.2"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

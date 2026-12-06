@@ -1,0 +1,27 @@
+{
+  "name": "Vale Construir? — viabilidade e custos de obra",
+  "short_name": "Vale Construir?",
+  "description": "Descubra se vale construir, quanto pode pagar pelo terreno e por quanto precisa vender.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "background_color": "#f6f7f9",
+  "theme_color": "#2563a8",
+  "icons": [
+    {
+      "src": "icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-mascarado.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
