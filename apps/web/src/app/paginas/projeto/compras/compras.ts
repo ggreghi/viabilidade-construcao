@@ -1,25 +1,35 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { dinheiro, lerValorBR } from '@construcao/calculo';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { dinheiro, numero } from '@construcao/calculo';
+import { firstValueFrom } from 'rxjs';
 
+import { ValorDigitado } from '../../../compartilhado/campo/valor-digitado';
+import { Dialogos, TAMANHO_DIALOGO } from '../../../compartilhado/dialogo/dialogos';
 import { Indicador } from '../../../compartilhado/indicador/indicador';
 import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
 import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service';
+import { DialogoCotacao, type ItemCotado, type NovaCotacao } from './dialogo-cotacao';
 
 @Component({
   selector: 'app-compras',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
+    ValorDigitado,
     Indicador,
     MatIconModule,
     MatButtonModule,
     MatTooltipModule,
     MatCheckboxModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
   ],
   template: `
     @let r = resultado();
@@ -49,59 +59,73 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
           />
         </div>
 
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Novo item</h2></div>
-          <p class="cartao__apoio">
-            Vincule o item a uma etapa: o app calcula o <strong>teto de preço</strong> a partir do
-            que ainda sobra no orçamento daquela etapa.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Novo item</h2></div>
+            <p class="cartao__apoio">
+              Vincule o item a uma etapa: o app calcula o <strong>teto de preço</strong> a partir
+              do que ainda sobra no orçamento daquela etapa.
+            </p>
+          </header>
 
-          <form class="formulario" (ngSubmit)="adicionar()">
-            <input
-              class="entrada entrada--texto"
-              type="text"
-              name="nome"
-              placeholder="Porcelanato 60x60"
-              aria-label="Nome do item"
-              [(ngModel)]="novoNome"
-              required
-            />
-            <input
-              class="entrada entrada--curta"
-              type="text"
-              name="quantidade"
-              inputmode="decimal"
-              placeholder="Qtd."
-              aria-label="Quantidade"
-              [(ngModel)]="novaQuantidade"
-            />
-            <input
-              class="entrada entrada--curta"
-              type="text"
-              name="unidade"
-              placeholder="m²"
-              aria-label="Unidade"
-              [(ngModel)]="novaUnidade"
-            />
-            <select
-              class="entrada entrada--texto"
-              name="etapa"
-              aria-label="Etapa"
-              [(ngModel)]="novaEtapa"
+          <form class="formulario" novalidate (submit)="adicionar($event)">
+            <mat-form-field class="formulario__nome" floatLabel="always">
+              <mat-label>Item</mat-label>
+              <input
+                matInput
+                #campoNome
+                name="nome"
+                placeholder="Ex.: porcelanato 60x60"
+                autocomplete="off"
+                [value]="novoNome()"
+                (input)="novoNome.set(campoNome.value)"
+              />
+            </mat-form-field>
+            <mat-form-field floatLabel="always">
+              <mat-label>Quantidade</mat-label>
+              <input
+                matInput
+                appValor="numero"
+                name="quantidade"
+                placeholder="0"
+                [valor]="novaQuantidade()"
+                (valorChange)="novaQuantidade.set($event)"
+              />
+            </mat-form-field>
+            <mat-form-field floatLabel="always">
+              <mat-label>Unidade</mat-label>
+              <input
+                matInput
+                #campoUnidade
+                name="unidade"
+                placeholder="un"
+                autocomplete="off"
+                [value]="novaUnidade()"
+                (input)="novaUnidade.set(campoUnidade.value)"
+              />
+            </mat-form-field>
+            <mat-form-field class="formulario__etapa" floatLabel="always">
+              <mat-label>Etapa</mat-label>
+              <mat-select [value]="novaEtapa()" (selectionChange)="novaEtapa.set($event.value)">
+                <mat-option value="">Sem etapa</mat-option>
+                @for (e of r.etapas; track e.id) {
+                  <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              mat-flat-button
+              type="submit"
+              class="formulario__botao"
+              [disabled]="!podeEditar() || !novoNome().trim()"
             >
-              <option value="">Sem etapa</option>
-              @for (e of r.etapas; track e.id) {
-                <option [value]="e.id">{{ e.nome }}</option>
-              }
-            </select>
-            <button mat-flat-button type="submit" [disabled]="!podeEditar() || !novoNome.trim()">
               <mat-icon>add</mat-icon>
               Adicionar
             </button>
           </form>
         </section>
 
-        <section class="cartao">
+        <section class="cartao bloco">
           <div class="cartao__titulo"><h2>Itens e cotações</h2></div>
 
           @if (linhas().length === 0) {
@@ -111,7 +135,7 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
             </p>
           } @else {
             <div class="rolagem">
-              <table class="tabela tabela-insumos">
+              <table class="tabela tabela-insumos tabela-cartoes">
                 <thead>
                   <tr>
                     <th>Item</th>
@@ -120,36 +144,42 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
                     <th class="num">Total</th>
                     <th class="num">Teto por unidade</th>
                     <th>Cotações</th>
-                    <th class="num">Comprado</th>
-                    <th></th>
+                    <th class="centro">Comprado</th>
+                    <th><span class="sr-only">Remover</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (l of linhas(); track l.insumo.id) {
                     <tr [class.acima]="l.acimaDoTeto">
-                      <td>
-                        <div class="item">
-                          <strong>{{ l.insumo.nome }}</strong>
-                          <span class="item__nota">{{ l.nomeEtapa }}</span>
-                        </div>
+                      <td class="celula-principal">
+                        <span class="item__nome">{{ l.insumo.nome }}</span>
+                        <span class="item__nota">{{ l.nomeEtapa }}</span>
                       </td>
-                      <td class="num suave">
-                        {{ l.insumo.quantidade || '—' }} {{ l.insumo.unidade }}
+                      <td class="num" data-rotulo="Qtd.">
+                        {{ l.insumo.quantidade ? numero(l.insumo.quantidade) : '—' }}
+                        {{ l.insumo.unidade }}
                       </td>
-                      <td class="num">
-                        <input
-                          class="entrada"
-                          type="text"
-                          inputmode="decimal"
-                          [disabled]="!podeEditar()"
-                          [value]="l.insumo.precoUnitario ?? ''"
-                          placeholder="0"
-                          [attr.aria-label]="'Preço unitário de ' + l.insumo.nome"
-                          (change)="definirPreco(l.insumo, $event)"
-                        />
+                      <td class="num" data-rotulo="Preço unit.">
+                        <label class="campo-compacto">
+                          <input
+                            appValor="moeda"
+                            #preco="appValor"
+                            [valor]="l.insumo.precoUnitario"
+                            placeholder="0"
+                            [disabled]="!podeEditar()"
+                            [attr.aria-label]="'Preço por ' + l.insumo.unidade + ' de ' + l.insumo.nome"
+                            [attr.aria-invalid]="preco.invalido() || null"
+                            (valorChange)="guardarPreco(l.insumo.id, $event)"
+                            (blur)="salvarPreco(l.insumo)"
+                            (keydown.enter)="salvarPreco(l.insumo)"
+                          />
+                          <span class="campo-compacto__sufixo" aria-hidden="true"
+                            >/{{ l.insumo.unidade }}</span
+                          >
+                        </label>
                       </td>
-                      <td class="num">{{ dinheiro(l.total) }}</td>
-                      <td class="num">
+                      <td class="num" data-rotulo="Total">{{ dinheiro(l.total) }}</td>
+                      <td class="num" data-rotulo="Teto por unidade">
                         @if (l.teto !== null) {
                           <span
                             [class.num-vermelho]="l.acimaDoTeto"
@@ -158,11 +188,18 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
                           >
                             {{ dinheiro(l.teto) }}
                           </span>
+                          <span class="sr-only">{{ l.explicacaoTeto }}</span>
                         } @else {
-                          <span class="suave" matTooltip="Vincule a uma etapa e informe a quantidade">—</span>
+                          <span
+                            class="suave"
+                            aria-hidden="true"
+                            matTooltip="Vincule a uma etapa e informe a quantidade"
+                            >—</span
+                          >
+                          <span class="sr-only">Vincule a uma etapa e informe a quantidade</span>
                         }
                       </td>
-                      <td>
+                      <td class="celula-cotacoes" data-rotulo="Cotações">
                         <div class="cotacoes">
                           @for (c of l.insumo.cotacoes; track $index) {
                             <span
@@ -170,30 +207,29 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
                               [class.etiqueta--verde]="c.preco === l.melhorCotacao"
                             >
                               {{ c.fornecedor || 'sem nome' }}: {{ dinheiro(c.preco) }}
+                              @if (c.preco === l.melhorCotacao) {
+                                <span class="sr-only">(a melhor)</span>
+                              }
                             </span>
                           }
                           @if (podeEditar() && l.insumo.cotacoes.length < 3) {
-                            <button
-                              mat-button
-                              type="button"
-                              class="botao-mini"
-                              (click)="adicionarCotacao(l.insumo)"
-                            >
+                            <button mat-button type="button" (click)="adicionarCotacao(l.insumo)">
                               <mat-icon>add</mat-icon>
-                              cotação
+                              Cotação
                             </button>
                           }
                         </div>
                       </td>
-                      <td class="num">
+                      <td class="centro celula-comprado">
                         <mat-checkbox
                           [checked]="l.insumo.comprado"
                           [disabled]="!podeEditar()"
                           [attr.aria-label]="'Marcar ' + l.insumo.nome + ' como comprado'"
                           (change)="alternarComprado(l.insumo)"
-                        />
+                          ><span class="so-celular">Comprado</span></mat-checkbox
+                        >
                       </td>
-                      <td class="num">
+                      <td class="num celula-canto">
                         @if (podeEditar()) {
                           <button
                             mat-icon-button
@@ -201,7 +237,7 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
                             [attr.aria-label]="'Remover ' + l.insumo.nome"
                             (click)="remover(l.insumo)"
                           >
-                            <mat-icon>close</mat-icon>
+                            <mat-icon>delete_outline</mat-icon>
                           </button>
                         }
                       </td>
@@ -228,101 +264,103 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
     }
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
-    }
     .cartao__apoio strong {
       color: var(--texto);
     }
+
+    /* Formulário em uma linha no desktop; no celular, nome e etapa ocupam a
+       linha toda e quantidade e unidade dividem a do meio. */
     .formulario {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      align-items: center;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 2fr) auto;
+      gap: var(--espaco-3);
+      align-items: start;
     }
-    .tabela-insumos {
-      min-width: 900px;
+    .formulario mat-form-field {
+      width: 100%;
     }
-    .item {
-      display: flex;
-      flex-direction: column;
-      min-width: 180px;
+    /* 44 px de botão no meio dos 48 px do campo. */
+    .formulario__botao {
+      margin-top: 2px;
+    }
+    @media (max-width: 860px) {
+      .formulario {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .formulario__nome,
+      .formulario__etapa,
+      .formulario__botao {
+        grid-column: 1 / -1;
+      }
+      .formulario__botao {
+        justify-self: start;
+        margin-top: 0;
+      }
+    }
+
+    .item__nome {
+      font-weight: 600;
     }
     .item__nota {
-      font-size: var(--t-rotulo);
+      display: block;
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
     }
     .cotacoes {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.25rem;
+      gap: var(--espaco-1);
       align-items: center;
-      min-width: 200px;
     }
-    .botao-mini {
-      --mdc-text-button-container-height: 26px;
-      font-size: var(--t-rotulo);
-      min-width: 0;
-      padding: 0 0.4rem;
-    }
-    .botao-mini mat-icon {
-      font-size: 0.9rem;
-      width: 0.9rem;
-      height: 0.9rem;
-    }
-    tr.acima td {
-      background: color-mix(in srgb, var(--vermelho-fundo) 50%, transparent);
-    }
-    .entrada {
-      /* Alvo de toque: 24px era impossível de acertar com o polegar no
-         canteiro. 36px no desktop, 44px no celular — o mínimo confortável. */
-      min-height: 36px;
-      padding: 0.35rem 0.45rem;
-      border: 1px solid var(--borda);
-      border-radius: 7px;
-      background: var(--superficie);
-      color: var(--texto);
-      font: inherit;
-      font-size: var(--t-apoio);
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      min-width: 88px;
-      max-width: 120px;
-    }
-    .entrada--texto {
-      text-align: left;
-      min-width: 160px;
-      max-width: 240px;
-    }
-    .entrada--curta {
-      min-width: 64px;
-      max-width: 80px;
-    }
-    .entrada:focus-visible {
-      outline: 2px solid var(--serie-0);
-      outline-offset: -1px;
+    .centro {
+      text-align: center;
     }
     .suave {
       color: var(--texto-suave);
     }
     .vazio {
+      max-width: 60ch;
       font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.5;
     }
+    tr.acima td {
+      background: color-mix(in srgb, var(--vermelho-fundo) 55%, transparent);
+    }
+
+    @media (min-width: 681px) {
+      .tabela-insumos {
+        min-width: 960px;
+      }
+      .tabela-insumos .celula-principal {
+        min-width: 180px;
+      }
+      .cotacoes {
+        min-width: 220px;
+      }
+    }
 
     @media (max-width: 680px) {
-      .entrada {
-        min-height: 44px;
-        font-size: var(--t-corpo);
+      table.tabela-cartoes td.celula-cotacoes {
+        flex-basis: 100%;
+      }
+      /* "Comprado" vira o rótulo da própria caixa; a margem negativa alinha a
+         caixa com o texto do cartão. */
+      table.tabela-cartoes td.celula-comprado {
+        align-self: center;
+        align-items: flex-start;
+      }
+      .celula-comprado mat-checkbox {
+        margin-left: -11px;
+      }
+      tr.acima {
+        margin: 0 calc(-1 * var(--espaco-3));
+        padding-inline: var(--espaco-3);
+        border-radius: var(--raio-aviso);
+        background: color-mix(in srgb, var(--vermelho-fundo) 55%, transparent);
+      }
+      tr.acima td {
+        background: none;
       }
     }
   `,
@@ -330,16 +368,22 @@ import { InsumosService, type Insumo } from '../../../nucleo/subcolecoes.service
 export class Compras {
   protected readonly insumos = inject(InsumosService);
   private readonly servico = inject(ProjetoAtivoService);
+  private readonly dialogo = inject(MatDialog);
+  private readonly dialogos = inject(Dialogos);
 
   protected readonly dinheiro = dinheiro;
+  protected readonly numero = numero;
   protected readonly String = String;
   protected readonly resultado = this.servico.resultado;
   protected readonly podeEditar = this.servico.podeEditar;
 
-  protected novoNome = '';
-  protected novaQuantidade = '';
-  protected novaUnidade = '';
-  protected novaEtapa = '';
+  protected readonly novoNome = signal('');
+  protected readonly novaQuantidade = signal<number | null>(null);
+  protected readonly novaUnidade = signal('');
+  protected readonly novaEtapa = signal('');
+
+  /** Preço digitado e ainda não gravado: grava ao sair do campo, como antes. */
+  private readonly precosDigitados = new Map<string, number | null>();
 
   protected readonly linhas = computed(() => {
     const r = this.resultado();
@@ -401,26 +445,36 @@ export class Compras {
     () => this.linhas().filter((l) => l.acimaDoTeto).length,
   );
 
-  protected async adicionar(): Promise<void> {
-    if (!this.podeEditar() || !this.novoNome.trim()) return;
+  protected async adicionar(evento: Event): Promise<void> {
+    evento.preventDefault();
+    const nome = this.novoNome().trim();
+    if (!this.podeEditar() || !nome) return;
     await this.insumos.adicionar({
-      nome: this.novoNome.trim(),
-      unidade: this.novaUnidade.trim() || 'un',
-      quantidade: lerValorBR(this.novaQuantidade) ?? 0,
-      etapaId: this.novaEtapa || null,
+      nome,
+      unidade: this.novaUnidade().trim() || 'un',
+      quantidade: this.novaQuantidade() ?? 0,
+      etapaId: this.novaEtapa() || null,
       fornecedor: '',
       precoUnitario: null,
       cotacoes: [],
       comprado: false,
       criadoEm: new Date().toISOString(),
     });
-    this.novoNome = '';
-    this.novaQuantidade = '';
-    this.novaUnidade = '';
+    // A etapa fica: o próximo item costuma ser da mesma.
+    this.novoNome.set('');
+    this.novaQuantidade.set(null);
+    this.novaUnidade.set('');
   }
 
-  protected async definirPreco(insumo: Insumo, evento: Event): Promise<void> {
-    const preco = lerValorBR((evento.target as HTMLInputElement).value);
+  protected guardarPreco(id: string, preco: number | null): void {
+    this.precosDigitados.set(id, preco);
+  }
+
+  protected async salvarPreco(insumo: Insumo): Promise<void> {
+    if (!this.precosDigitados.has(insumo.id)) return;
+    const preco = this.precosDigitados.get(insumo.id) ?? null;
+    this.precosDigitados.delete(insumo.id);
+    if (preco === insumo.precoUnitario) return;
     await this.insumos.atualizar(insumo.id, { precoUnitario: preco });
   }
 
@@ -429,12 +483,16 @@ export class Compras {
   }
 
   protected async adicionarCotacao(insumo: Insumo): Promise<void> {
-    const fornecedor = prompt('Nome do fornecedor:')?.trim();
-    if (!fornecedor) return;
-    const preco = lerValorBR(prompt(`Preço por ${insumo.unidade} na ${fornecedor}:`) ?? '');
-    if (preco === null) return;
+    const ref = this.dialogo.open<DialogoCotacao, ItemCotado, NovaCotacao>(DialogoCotacao, {
+      ...TAMANHO_DIALOGO,
+      data: { nome: insumo.nome, unidade: insumo.unidade },
+      autoFocus: 'first-tabbable',
+      restoreFocus: true,
+    });
+    const nova = await firstValueFrom(ref.afterClosed());
+    if (!nova) return;
 
-    const cotacoes = [...insumo.cotacoes, { fornecedor, preco }];
+    const cotacoes = [...insumo.cotacoes, nova];
     const melhor = Math.min(...cotacoes.map((c) => c.preco));
     await this.insumos.atualizar(insumo.id, {
       cotacoes,
@@ -444,7 +502,13 @@ export class Compras {
   }
 
   protected async remover(insumo: Insumo): Promise<void> {
-    if (!confirm(`Remover "${insumo.nome}" da lista de compras?`)) return;
+    const confirmado = await this.dialogos.confirmar({
+      titulo: 'Remover da lista de compras?',
+      mensagem: `"${insumo.nome}" sai da lista, junto com as cotações registradas.`,
+      confirmar: 'Remover',
+      destrutiva: true,
+    });
+    if (!confirmado) return;
     await this.insumos.remover(insumo.id);
   }
 }
