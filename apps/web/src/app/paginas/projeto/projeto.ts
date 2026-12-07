@@ -275,6 +275,8 @@ const ABAS: Aba[] = [
       text-decoration: none;
       white-space: nowrap;
       border-bottom: 2.5px solid transparent;
+      /* 44 px em qualquer tela: aba também é alvo de toque. */
+      min-height: 44px;
     }
     .aba mat-icon {
       font-size: 1.05rem;

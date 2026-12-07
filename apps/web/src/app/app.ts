@@ -124,6 +124,8 @@ import { TemaService } from './nucleo/tema.service';
       color: var(--texto);
       text-decoration: none;
       padding: 0.35rem 0.5rem;
+      min-height: 44px;
+      min-width: 44px;
       border-radius: 8px;
       font-weight: 650;
       letter-spacing: -0.01em;
