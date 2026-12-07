@@ -39,7 +39,9 @@ html[data-tema='escuro'] {
   --borda: #dfe3e8;
   --borda-forte: #c4cad1;
   --texto: #1f2933;
-  --texto-suave: #677283;
+  /* #677283 dava 4,35:1 sobre --superficie-2 (etiquetas, aviso informativo).
+     Um tom abaixo passa de 4,5:1 sem mudar a cara. */
+  --texto-suave: #626d7e;
   --trilho: #e6e9ed;
   --sombra: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%);
 
@@ -62,7 +64,17 @@ html[data-tema='escuro'] {
 
   /* medidas */
   --raio: 12px;
+  --raio-campo: 4px;
+  --raio-aviso: 10px;
   --largura-maxima: 1180px;
+
+  /* espaçamento — múltiplos de 4, os mesmos das variáveis do Figma */
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
 
   /* ---------------------------------------------------------------------
      Escala tipográfica fechada.
@@ -225,10 +237,14 @@ a {
   gap: 0.6rem;
 }
 
+/* Grade de campos. `auto-fill` mantém a largura da coluna mesmo quando há
+   só dois campos; `start` deixa cada campo com a própria altura — a ajuda
+   aberta num deles empurra a linha, sem esticar os vizinhos. */
 .grade-campos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.15rem 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--espaco-4);
+  align-items: start;
 }
 
 /* Qualquer tabela larga rola dentro deste quadro, não na página. */
@@ -363,11 +379,18 @@ table.tabela .num {
   --mat-form-field-container-height: 48px;
   --mat-form-field-container-vertical-padding: 10px;
   --mat-form-field-filled-label-display: block;
+  --mat-form-field-outlined-container-shape: var(--raio-campo);
 }
 
+/* A linha de apoio é texto de leitura, não rótulo: 13 px, como as notas. */
 .mat-mdc-form-field-subscript-wrapper {
-  font-size: var(--t-rotulo);
-  line-height: 1.35;
+  font-size: var(--t-apoio);
+  line-height: 1.4;
+}
+
+.mat-mdc-form-field-hint-wrapper,
+.mat-mdc-form-field-error-wrapper {
+  padding-top: 2px;
 }
 
 /* A dica some do fluxo quando está vazia, em vez de reservar uma linha. */
@@ -376,8 +399,9 @@ table.tabela .num {
   display: none;
 }
 
-.mat-mdc-form-field-hint {
-  font-size: var(--t-rotulo);
+.mat-mdc-form-field-hint,
+.mat-mdc-form-field-error {
+  font-size: var(--t-apoio);
 }
 
 /* ---------------------------------------------------------------------------
