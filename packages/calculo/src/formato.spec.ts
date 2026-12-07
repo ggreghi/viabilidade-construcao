@@ -50,6 +50,32 @@ describe('12. máscara de digitação', () => {
     expect(digitar('1.5|', 'numero')).toBe('1,5|');
   });
 
+  it('onde o ponto é vírgula, não há ponto de milhar (regressão: 1250 virava 1,25)', () => {
+    expect(digitar('1250|', 'numero')).toBe('1250|');
+    expect(digitar('1250|', 'meses')).toBe('1250|');
+    expect(lerDigitado('1250', 'numero').valor).toBe(1250);
+  });
+
+  it.each([
+    ['12500', 'numero', '12500', 12_500],
+    ['1250,5', 'numero', '1250,5', 1_250.5],
+    ['6.5', 'percentual', '6,5', 6.5],
+    ['12500', 'moeda', '12.500', 12_500],
+    ['1234,56', 'moeda', '1.234,56', 1_234.56],
+  ] as const)('tecla a tecla, "%s" em %s fica "%s" e vale %d', (teclas, tipo, texto, valor) => {
+    let campo = '';
+    for (const tecla of teclas) campo = mascararDigitacao(campo + tecla, campo.length + 1, tipo).texto;
+    expect(campo).toBe(texto);
+    expect(lerDigitado(campo, tipo).valor).toBeCloseTo(valor, 6);
+  });
+
+  it('apagar o último dígito de um número grande não muda a escala', () => {
+    const numero = formatarDigitavel(1250, 'numero');
+    expect(lerDigitado(mascararDigitacao(numero.slice(0, -1), numero.length - 1, 'numero').texto, 'numero').valor).toBe(125);
+    const moeda = formatarDigitavel(1250, 'moeda');
+    expect(lerDigitado(mascararDigitacao(moeda.slice(0, -1), moeda.length - 1, 'moeda').texto, 'moeda').valor).toBe(125);
+  });
+
   it('meses não aceitam casa decimal: o que vem depois da vírgula é descartado', () => {
     expect(digitar('12,5|', 'meses')).toBe('12,|');
     expect(lerDigitado('12,5', 'meses').valor).toBe(12);
@@ -109,7 +135,9 @@ describe('14. formato dentro do campo', () => {
     [1_250, 'area', '1.250'],
     [6.5, 'percentual', '6,5'],
     [1.5, 'numero', '1,5'],
+    [1_250, 'numero', '1250'],
     [12, 'meses', '12'],
+    [1_200, 'meses', '1200'],
     [null, 'moeda', ''],
     [Number.NaN, 'moeda', ''],
   ] as const)('%d em %s aparece como "%s"', (valor, tipo, esperado) => {
@@ -123,7 +151,11 @@ describe('14. formato dentro do campo', () => {
     [1_250, 'area'],
     [6.25, 'percentual'],
     [1.5, 'numero'],
+    [1_250, 'numero'],
+    [12_500.5, 'numero'],
+    [1_500, 'percentual'],
     [12, 'meses'],
+    [1_200, 'meses'],
   ] as const)('%d em %s volta igual: focar o campo não muda o texto', (valor, tipo) => {
     const texto = formatarDigitavel(valor, tipo);
     expect(mascararDigitacao(texto, texto.length, tipo).texto).toBe(texto);

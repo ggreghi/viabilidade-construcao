@@ -231,7 +231,10 @@ export function mascararDigitacao(
     return { texto: sinal, cursor: sinal.length };
   }
 
-  const agrupado = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  // Onde o ponto é vírgula, não há ponto de milhar: "1.250" seria relido como
+  // 1,25 na tecla seguinte. Percentual e meses nunca chegam a mil; quantidade
+  // às vezes chega, e fica "1250" no campo.
+  const agrupado = regra.pontoDecimal ? inteiro : inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const saida = (negativo ? '-' : '') + agrupado + (temVirgula ? `,${fracao}` : '');
 
   let pos = negativo ? 1 : 0;
@@ -277,6 +280,14 @@ const DIGITAVEL_CENTAVOS = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 2,
 });
 const DIGITAVEL_DECIMAL = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const DIGITAVEL_INTEIRO_SEM_MILHAR = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 0,
+  useGrouping: false,
+});
+const DIGITAVEL_DECIMAL_SEM_MILHAR = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
 
 /**
  * O número como aparece dentro do campo: separador de milhar e vírgula
@@ -293,8 +304,11 @@ export function formatarDigitavel(x: number | null | undefined, tipo: TipoNumero
         ? DIGITAVEL_INTEIRO.format(n)
         : DIGITAVEL_CENTAVOS.format(n);
     case 'meses':
-      return DIGITAVEL_INTEIRO.format(n);
-    default:
+      return DIGITAVEL_INTEIRO_SEM_MILHAR.format(n);
+    case 'area':
       return DIGITAVEL_DECIMAL.format(n);
+    default:
+      // Número e percentual: o ponto é vírgula, então sem ponto de milhar.
+      return DIGITAVEL_DECIMAL_SEM_MILHAR.format(n);
   }
 }
