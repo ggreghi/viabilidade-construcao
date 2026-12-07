@@ -54,6 +54,12 @@ export class ValorDigitado {
   readonly texto = signal('');
   /** Como o texto atual foi entendido — o `app-campo` usa para a linha de apoio. */
   readonly digitado = computed(() => lerDigitado(this.texto(), this.tipo()));
+  /**
+   * Texto que não deu para ler, depois que a pessoa saiu do campo. Enquanto
+   * digita não conta: "450 m" ainda vai virar "450 mil". Nas células de
+   * tabela vira `aria-invalid` e borda vermelha.
+   */
+  readonly invalido = computed(() => !this.focado() && this.digitado().situacao === 'invalido');
 
   /** O valor que, até onde este campo sabe, está do lado de fora. */
   private conhecido: number | null | undefined;

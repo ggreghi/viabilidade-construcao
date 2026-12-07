@@ -237,58 +237,11 @@ import { ReferenciasService } from '../../../nucleo/referencias.service';
     }
   `,
   styles: `
-    /* Cada cartão é uma pilha de blocos com o mesmo respiro entre eles. */
-    .bloco {
-      display: flex;
-      flex-direction: column;
-      gap: var(--espaco-6);
-    }
-    .bloco__cabecalho {
-      display: flex;
-      flex-direction: column;
-      gap: var(--espaco-1);
-    }
-    .bloco__cabecalho .cartao__titulo,
-    .bloco__cabecalho .cartao__apoio {
-      margin-bottom: 0;
-    }
-
     .modo {
       display: flex;
       flex-direction: column;
       gap: var(--espaco-3);
     }
-
-    /* Grupo de campos: um título curto e a grade. O título fica fora da
-       borda do fieldset (float) para o espaçamento ser o mesmo em todo
-       navegador. */
-    .grupo {
-      border: 0;
-      margin: 0;
-      padding: 0;
-      min-width: 0;
-    }
-    .grupo__titulo {
-      margin: 0 0 var(--espaco-3);
-      padding: 0;
-      font-size: var(--t-apoio);
-      font-weight: 600;
-      letter-spacing: 0;
-      line-height: 1.4;
-      color: var(--texto);
-    }
-    legend.grupo__titulo {
-      float: left;
-      width: 100%;
-    }
-    legend.grupo__titulo + * {
-      clear: both;
-    }
-    .grupo__nota {
-      font-weight: 400;
-      color: var(--texto-suave);
-    }
-
     .teto {
       display: flex;
       flex-direction: column;
