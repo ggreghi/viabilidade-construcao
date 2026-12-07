@@ -205,7 +205,7 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
                     } @else if (e.fisico > 0) {
                       <span class="etiqueta">em andamento</span>
                     } @else {
-                      <span class="suave">—</span>
+                      <span class="suave situacao-vazia">—</span>
                     }
                   </ng-template>
                   <tr [class.estourou]="e.estourou">
@@ -229,7 +229,7 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
                     </td>
                     <td class="num suave so-desktop">{{ numero(e.pct, 1) }}%</td>
                     <td class="num" data-rotulo="Orçado">
-                      <label class="campo-compacto">
+                      <label class="campo-compacto" [class.campo-compacto--estimado]="e.orcado === null">
                         <input
                           appValor="moeda"
                           #orcado="appValor"
@@ -641,6 +641,10 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
       }
       tfoot td {
         border-top: 0;
+      }
+      /* Sem situação, o canto do cartão fica vazio em vez de mostrar um traço solto. */
+      .celula-canto .situacao-vazia {
+        display: none;
       }
       .tabela-equipe td.celula-principal {
         flex-basis: 70%;

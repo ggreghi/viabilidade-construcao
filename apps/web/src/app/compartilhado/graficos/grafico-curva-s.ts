@@ -170,9 +170,11 @@ export class GraficoCurvaS {
     // Um rótulo de mês a cada 44 px, no mínimo, para não encavalar.
     const cabem = Math.max(2, Math.floor(interna / 44));
     const passo = Math.max(1, Math.ceil(pontosFluxo.length / cabem));
+    const ultimo = pontosFluxo.length - 1;
     const mesesEixo = pontosFluxo
       .map((f, i) => ({ mes: f.mes, x: x(i), i }))
-      .filter(({ i }) => i % passo === 0 || i === pontosFluxo.length - 1);
+      // O último mês sempre aparece; o rótulo que cairia colado nele sai.
+      .filter(({ i, x: xi }) => i === ultimo || (i % passo === 0 && x(ultimo) - xi >= 28));
 
     return {
       linha,
