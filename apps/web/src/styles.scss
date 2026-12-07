@@ -470,10 +470,12 @@ table.tabela .num {
     display: block;
   }
 
+  /* Topo alinhado: os rótulos das colunas ficam na mesma linha mesmo quando
+     uma célula é texto e a vizinha é campo. */
   .tabela-cartoes tr {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: var(--espaco-2) var(--espaco-3);
     padding: var(--espaco-4) 0;
     border-bottom: 1px solid var(--borda);
@@ -636,6 +638,14 @@ table.tabela .num {
   --mat-form-field-container-vertical-padding: 10px;
   --mat-form-field-filled-label-display: block;
   --mat-form-field-outlined-container-shape: var(--raio-campo);
+}
+
+/* Placeholder é exemplo ou referência, nunca valor: na cor de apoio (5,2:1 no
+   claro, 6,6:1 no escuro), para o campo não parecer já preenchido. O campo de
+   número (app-campo) pinta o seu de roxo quando é a referência de mercado. */
+.mat-mdc-form-field input.mat-mdc-input-element::placeholder {
+  color: var(--texto-suave);
+  opacity: 1;
 }
 
 /* A linha de apoio é texto de leitura, não rótulo: 13 px, como as notas. */

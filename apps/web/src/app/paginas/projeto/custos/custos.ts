@@ -197,7 +197,10 @@ type Grupo = 'preObra' | 'indiretos';
                 </td>
                 <td class="num" data-rotulo="Previsto">
                   @if (l.aplicavel) {
-                    <label class="campo-compacto" [class.campo-compacto--estimado]="l.valor === null">
+                    <label
+                      class="campo-compacto"
+                      [class.campo-compacto--estimado]="l.valor === null && redondo(l.referencia) !== 0"
+                    >
                       <input
                         appValor="moeda"
                         #previsto="appValor"
@@ -272,10 +275,12 @@ type Grupo = 'preObra' | 'indiretos';
     .tabela-custos .num {
       width: 164px;
     }
+    /* O "!" acompanha a última palavra quando o nome quebra. */
     .item__nome {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--espaco-1);
+      display: block;
+    }
+    .item__nome .marca-esquecido {
+      margin-left: 2px;
     }
     .item__nota {
       display: block;

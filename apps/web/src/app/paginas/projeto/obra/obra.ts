@@ -502,7 +502,7 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
                               [attr.aria-label]="'Remover ' + (pessoa.funcao || 'pessoa')"
                               (click)="removerPessoa(pessoa.id)"
                             >
-                              <mat-icon>close</mat-icon>
+                              <mat-icon>delete_outline</mat-icon>
                             </button>
                           }
                         </td>
@@ -569,10 +569,10 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
     .cartao__titulo {
       align-items: center;
     }
+    /* Bloco com o ícone em linha: quando o nome quebra, o ✦ acompanha a
+       última palavra em vez de ir para a ponta direita. */
     .etapa__nome {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--espaco-1);
+      display: block;
       min-width: 220px;
     }
     .etapa__peso {
@@ -583,8 +583,9 @@ type CampoEquipe = 'qtd' | 'valor' | 'diasMes' | 'meses';
       font-size: 16px;
       width: 16px;
       height: 16px;
+      margin-left: var(--espaco-1);
+      vertical-align: -3px;
       color: var(--cor-estimado);
-      flex: none;
     }
     .suave {
       color: var(--texto-suave);
