@@ -69,7 +69,7 @@ let sequencia = 0;
   template: `
     <mat-form-field
       class="campo"
-      [class.campo--estimado]="estimado()"
+      [class.campo--estimado]="usaReferencia()"
       floatLabel="always"
       subscriptSizing="dynamic"
     >
@@ -141,13 +141,19 @@ let sequencia = 0;
     .campo input {
       font-variant-numeric: tabular-nums;
     }
-    /* A referência aparece no lugar do número, na cor de estimativa. */
+    /* Vazio sem referência é zero: placeholder cinza. Com referência, ela
+       aparece no lugar do número, na cor de estimativa. */
+    .campo input::placeholder {
+      color: var(--texto-suave);
+      opacity: 1;
+    }
     .campo--estimado input::placeholder {
       color: var(--cor-estimado);
-      opacity: 1;
     }
     .campo__unidade {
       color: var(--texto-suave);
+      /* "% ao mês" numa linha só: unidade partida no meio não se lê. */
+      white-space: nowrap;
     }
     /* Sem gap: o Material põe um ::before de largura zero na dica, e o gap
        empurraria o texto 4 px para dentro, desalinhado do número. */
@@ -227,6 +233,8 @@ export class Campo {
   }
 
   protected readonly estimado = computed(() => this.valor() === null);
+  /** Vazio e com referência: é a estimativa que está valendo (roxo). */
+  protected readonly usaReferencia = computed(() => this.estimado() && !!this.referencia());
   protected readonly prefixo = computed(() => (this.tipo() === 'moeda' ? 'R$' : ''));
   protected readonly unidade = computed(() => this.sufixo() || UNIDADE[this.tipo()]);
   /** Referência é estimativa: em dinheiro, centavo só atrapalha a leitura. */
