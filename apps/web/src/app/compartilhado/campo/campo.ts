@@ -204,6 +204,12 @@ export class Campo {
   readonly referencia = input<number>(0);
   /** Como chamar a referência enquanto ela está valendo. */
   readonly nomeReferencia = input('Referência de mercado');
+  /**
+   * Com número digitado, a linha de apoio mostra sempre "<este nome>: valor"
+   * (na tela de referências, "Original: R$ 3.000"). Sem ele, "Igual à
+   * referência" ou "Referência: valor".
+   */
+  readonly rotuloComparacao = input<string | null>(null);
   readonly tipo = input<TipoCampo>('moeda');
   /** Explicação em linguagem de leigo, com a ordem de grandeza esperada. Abre no botão de ajuda. */
   readonly dica = input<string>('');
@@ -267,6 +273,8 @@ export class Campo {
         : { texto: 'Em branco, conta como zero', estimado: false };
     }
     if (!ref) return { texto: 'Informado por você', estimado: false };
+    const comparacao = this.rotuloComparacao();
+    if (comparacao) return { texto: `${comparacao}: ${this.formatar(ref)}`, estimado: false };
     if (Math.abs(ref - (this.valor() ?? 0)) < 1e-9) {
       return { texto: 'Igual à referência', estimado: false };
     }

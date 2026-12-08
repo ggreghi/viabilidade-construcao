@@ -1,16 +1,52 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { dinheiro, type Padrao, type Referencias } from '@construcao/calculo';
+import { numero, type Padrao } from '@construcao/calculo';
 
-import { Campo } from '../../compartilhado/campo/campo';
+import { Campo, type TipoCampo } from '../../compartilhado/campo/campo';
+import { Dialogos } from '../../compartilhado/dialogo/dialogos';
 import { ReferenciasService } from '../../nucleo/referencias.service';
+
+/** Um campo da tela, pelo caminho do valor dentro das referências. */
+interface CampoReferencia {
+  caminho: string;
+  rotulo: string;
+  tipo: TipoCampo;
+  sufixo: string;
+  dica?: string;
+}
+
+const PADROES: Padrao[] = ['popular', 'normal', 'alto'];
+
+const porPadrao = (raiz: string, prefixo: string): CampoReferencia[] =>
+  PADROES.map((pa) => ({
+    caminho: `${raiz}.${pa}`,
+    rotulo: `${prefixo} ${pa}`,
+    tipo: 'moeda',
+    sufixo: '/m²',
+  }));
+
+const pct = (caminho: string, rotulo: string, dica?: string): CampoReferencia => ({
+  caminho,
+  rotulo,
+  tipo: 'percentual',
+  sufixo: '%',
+  dica,
+});
+
+const prazo = (caminho: string, rotulo: string): CampoReferencia => ({
+  caminho,
+  rotulo,
+  tipo: 'meses',
+  sufixo: 'meses',
+});
 
 @Component({
   selector: 'app-referencias',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Campo, MatIconModule, MatButtonModule],
+  imports: [NgTemplateOutlet, RouterLink, Campo, MatIconModule, MatButtonModule],
   template: `
     <div class="conteudo secao referencias">
       <header>
@@ -21,13 +57,19 @@ import { ReferenciasService } from '../../nucleo/referencias.service';
         </p>
       </header>
 
-      <p class="aviso" [class]="'aviso--' + (servico.origem() === 'local' ? 'atencao' : 'info')">
+      @let ajustados = servico.quantidadeAjustes();
+      <p
+        class="aviso"
+        [class.aviso--atencao]="servico.origem() === 'local'"
+        [class.aviso--info]="servico.origem() !== 'local'"
+      >
         <mat-icon>{{ servico.origem() === 'local' ? 'edit' : 'public' }}</mat-icon>
         <span>
           @switch (servico.origem()) {
             @case ('local') {
-              Você está usando <strong>referências ajustadas por você</strong>, salvas neste
-              aparelho. Elas têm precedência sobre o benchmark publicado.
+              Você está usando <strong>referências ajustadas por você</strong> em
+              {{ ajustados }} {{ ajustados === 1 ? 'campo' : 'campos' }}, salvas neste aparelho.
+              Elas têm precedência sobre o benchmark publicado.
             }
             @case ('remoto') {
               Usando o <strong>benchmark publicado</strong>, base de
@@ -41,190 +83,73 @@ import { ReferenciasService } from '../../nucleo/referencias.service';
         </span>
       </p>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Custo de obra por m²</h2></div>
-        <p class="cartao__apoio">
-          Material e mão de obra juntos, como no R$/m² de mercado. É daqui que sai o orçamento das
-          15 etapas quando você informa só a área.
-        </p>
-        <div class="grade-campos">
-          @for (pa of padroes; track pa) {
-            <app-campo
-              [rotulo]="'Padrão ' + nome[pa]"
-              sufixo="/m²"
-              [valor]="r().custoM2Padrao[pa]"
-              [referencia]="r().custoM2Padrao[pa]"
-              (alterado)="definirCustoM2(pa, $event)"
-            />
-          }
-        </div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Custo de obra por m²</h2></div>
+          <p class="cartao__apoio">
+            Material e mão de obra juntos, como no R$/m² de mercado. É daqui que sai o orçamento
+            das 15 etapas quando você informa só a área.
+          </p>
+        </header>
+        <ng-container *ngTemplateOutlet="grade; context: { $implicit: custo }" />
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>CUB de referência</h2></div>
-        <p class="cartao__apoio">
-          Só serve de régua: o app compara o seu custo por m² com este valor para avisar quando o
-          orçamento parece irreal. Publicado mensalmente pelo sindicato da construção do seu
-          estado.
-        </p>
-        <div class="grade-campos">
-          @for (pa of padroes; track pa) {
-            <app-campo
-              [rotulo]="'CUB ' + nome[pa]"
-              sufixo="/m²"
-              [valor]="r().cubM2Padrao[pa]"
-              [referencia]="r().cubM2Padrao[pa]"
-              (alterado)="definirCub(pa, $event)"
-            />
-          }
-        </div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>CUB de referência</h2></div>
+          <p class="cartao__apoio">
+            Só serve de régua: o app compara o seu custo por m² com este valor para avisar quando
+            o orçamento parece irreal. Publicado mensalmente pelo sindicato da construção do seu
+            estado.
+          </p>
+        </header>
+        <ng-container *ngTemplateOutlet="grade; context: { $implicit: cub }" />
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Preço de venda por m²</h2></div>
-        <p class="cartao__apoio">
-          O ponto de partida sugerido em projetos novos. Varia enormemente por bairro — vale
-          calibrar com o que você conhece da sua cidade.
-        </p>
-        <div class="grade-campos">
-          @for (pa of padroes; track pa) {
-            <app-campo
-              [rotulo]="'Venda ' + nome[pa]"
-              sufixo="/m²"
-              [valor]="r().precoVendaM2Padrao[pa]"
-              [referencia]="r().precoVendaM2Padrao[pa]"
-              (alterado)="definirVenda(pa, $event)"
-            />
-          }
-        </div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Preço de venda por m²</h2></div>
+          <p class="cartao__apoio">
+            O ponto de partida sugerido em projetos novos. Varia enormemente por bairro — vale
+            calibrar com o que você conhece da sua cidade.
+          </p>
+        </header>
+        <ng-container *ngTemplateOutlet="grade; context: { $implicit: venda }" />
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Percentuais e prazos</h2></div>
-        <div class="grade-campos">
-          <app-campo
-            rotulo="ITBI"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctItbi"
-            [referencia]="r().pctItbi"
-            dica="Varia por município."
-            (alterado)="definirNumero('pctItbi', $event)"
-          />
-          <app-campo
-            rotulo="Escritura e registro"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctRegistro"
-            [referencia]="r().pctRegistro"
-            (alterado)="definirNumero('pctRegistro', $event)"
-          />
-          <app-campo
-            rotulo="Corretagem na venda"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctCorretagemVenda"
-            [referencia]="r().pctCorretagemVenda"
-            (alterado)="definirNumero('pctCorretagemVenda', $event)"
-          />
-          <app-campo
-            rotulo="Contingência"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctContingencia"
-            [referencia]="r().pctContingencia"
-            (alterado)="definirNumero('pctContingencia', $event)"
-          />
-          <app-campo
-            rotulo="Mão de obra no orçamento"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctMaoObraImplicita"
-            [referencia]="r().pctMaoObraImplicita"
-            dica="Quanto do R$/m² corresponde a mão de obra."
-            (alterado)="definirNumero('pctMaoObraImplicita', $event)"
-          />
-          <app-campo
-            rotulo="Encargos sobre a folha"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().pctEncargosFolha"
-            [referencia]="r().pctEncargosFolha"
-            (alterado)="definirNumero('pctEncargosFolha', $event)"
-          />
-          <app-campo
-            rotulo="Prazo de obra padrão"
-            tipo="meses"
-            sufixo="meses"
-            [valor]="r().prazoObraMeses"
-            [referencia]="r().prazoObraMeses"
-            (alterado)="definirNumero('prazoObraMeses', $event)"
-          />
-          <app-campo
-            rotulo="Prazo de venda padrão"
-            tipo="meses"
-            sufixo="meses"
-            [valor]="r().prazoVendaMeses"
-            [referencia]="r().prazoVendaMeses"
-            (alterado)="definirNumero('prazoVendaMeses', $event)"
-          />
-          <app-campo
-            rotulo="Margem desejada padrão"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().margemDesejada"
-            [referencia]="r().margemDesejada"
-            (alterado)="definirNumero('margemDesejada', $event)"
-          />
-        </div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Percentuais e prazos</h2></div>
+        </header>
+        <fieldset class="grupo">
+          <legend class="grupo__titulo">Compra e venda</legend>
+          <ng-container *ngTemplateOutlet="grade; context: { $implicit: compraEVenda }" />
+        </fieldset>
+        <fieldset class="grupo">
+          <legend class="grupo__titulo">Obra</legend>
+          <ng-container *ngTemplateOutlet="grade; context: { $implicit: obra }" />
+        </fieldset>
+        <fieldset class="grupo">
+          <legend class="grupo__titulo">Prazos e margem</legend>
+          <ng-container *ngTemplateOutlet="grade; context: { $implicit: prazosEMargem }" />
+        </fieldset>
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Metas do semáforo</h2></div>
-        <p class="cartao__apoio">
-          Os critérios que decidem se um projeto aparece verde, amarelo ou vermelho. São seus:
-          ajuste ao seu apetite de risco.
-        </p>
-        <div class="grade-campos">
-          <app-campo
-            rotulo="Margem para ficar verde"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().metas.margemVerde"
-            [referencia]="r().metas.margemVerde"
-            (alterado)="definirMeta('margemVerde', $event)"
-          />
-          <app-campo
-            rotulo="Retorno anual para ficar verde"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().metas.roiVerde"
-            [referencia]="r().metas.roiVerde"
-            (alterado)="definirMeta('roiVerde', $event)"
-          />
-          <app-campo
-            rotulo="Margem mínima aceitável"
-            tipo="percentual"
-            sufixo="%"
-            [valor]="r().metas.margemAmarela"
-            [referencia]="r().metas.margemAmarela"
-            dica="Abaixo disso o projeto fica vermelho."
-            (alterado)="definirMeta('margemAmarela', $event)"
-          />
-          <app-campo
-            rotulo="Descolamento que gera alerta"
-            tipo="percentual"
-            sufixo="pontos"
-            [valor]="r().metas.desvioFisicoFinanceiro"
-            [referencia]="r().metas.desvioFisicoFinanceiro"
-            dica="Diferença entre avanço financeiro e físico que dispara o aviso de ritmo."
-            (alterado)="definirMeta('desvioFisicoFinanceiro', $event)"
-          />
-        </div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Metas do semáforo</h2></div>
+          <p class="cartao__apoio">
+            Os critérios que decidem se um projeto aparece verde, amarelo ou vermelho. São seus:
+            ajuste ao seu apetite de risco.
+          </p>
+        </header>
+        <ng-container *ngTemplateOutlet="grade; context: { $implicit: metas }" />
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Alíquotas tributárias</h2></div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Alíquotas tributárias</h2></div>
+        </header>
         <p class="aviso aviso--atencao">
           <mat-icon>gavel</mat-icon>
           <span>
@@ -234,35 +159,52 @@ import { ReferenciasService } from '../../nucleo/referencias.service';
             antes de escolher como vender.
           </span>
         </p>
-        <div class="grade-campos">
-          <app-campo
-            rotulo="RET"
-            tipo="percentual"
-            sufixo="% da receita"
-            [valor]="r().tributos.ret.aliquota"
-            [referencia]="r().tributos.ret.aliquota"
-            dica="4% no geral, 1% em programas habitacionais."
-            (alterado)="definirRet($event)"
-          />
+        <div class="tributos">
+          <ng-container *ngTemplateOutlet="grade; context: { $implicit: tributos }" />
+          <p class="nota">
+            Lucro Presumido para atividade imobiliária, como usado nos cálculos: IRPJ com
+            presunção de {{ numero(r().tributos.presumido.irpjPresuncao) }}%, adicional de
+            {{ numero(r().tributos.presumido.adicionalAliquota) }}%, CSLL com presunção de
+            {{ numero(r().tributos.presumido.csllPresuncao) }}%, PIS de {{ numero(r().tributos.presumido.pis) }}% e
+            COFINS de {{ numero(r().tributos.presumido.cofins) }}%. Ganho de capital da pessoa física em
+            faixas de 15% a 22,5%.
+          </p>
         </div>
-        <p class="nota">
-          Lucro Presumido para atividade imobiliária, como usado nos cálculos: IRPJ com presunção
-          de {{ r().tributos.presumido.irpjPresuncao }}%, adicional de
-          {{ r().tributos.presumido.adicionalAliquota }}%, CSLL com presunção de
-          {{ r().tributos.presumido.csllPresuncao }}%, PIS de {{ r().tributos.presumido.pis }}% e
-          COFINS de {{ r().tributos.presumido.cofins }}%. Ganho de capital da pessoa física em
-          faixas de 15% a 22,5%.
-        </p>
       </section>
 
       <div class="rodape">
-        <button mat-stroked-button type="button" (click)="servico.restaurarPadrao()">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="ajustados === 0"
+          (click)="restaurar()"
+        >
           <mat-icon>restart_alt</mat-icon>
-          Restaurar os valores padrão
+          Restaurar os valores originais
         </button>
         <a mat-button routerLink="/projetos">Voltar aos projetos</a>
       </div>
     </div>
+
+    <!-- Vazio é o valor original, em roxo; o número digitado é o seu ajuste.
+         Apagar o campo desfaz o ajuste. -->
+    <ng-template #grade let-campos>
+      <div class="grade-campos">
+        @for (c of campos; track c.caminho) {
+          <app-campo
+            [rotulo]="c.rotulo"
+            [tipo]="c.tipo"
+            [sufixo]="c.sufixo"
+            [dica]="c.dica ?? ''"
+            nomeReferencia="Valor original"
+            rotuloComparacao="Original"
+            [valor]="servico.ajuste(c.caminho)"
+            [referencia]="servico.original(c.caminho)"
+            (alterado)="servico.ajustar(c.caminho, $event)"
+          />
+        }
+      </div>
+    </ng-template>
   `,
   styles: `
     .referencias {
@@ -274,89 +216,83 @@ import { ReferenciasService } from '../../nucleo/referencias.service';
     .apoio {
       font-size: var(--t-apoio);
       color: var(--texto-suave);
-      margin-top: 0.2rem;
+      margin-top: var(--espaco-1);
     }
-    .cartao {
+    .tributos {
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
+      gap: var(--espaco-3);
     }
     .nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.5;
+      max-width: 70ch;
     }
     .rodape {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      gap: var(--espaco-2);
       align-items: center;
     }
   `,
 })
 export class ReferenciasPagina {
   protected readonly servico = inject(ReferenciasService);
+  private readonly dialogos = inject(Dialogos);
 
-  protected readonly dinheiro = dinheiro;
   protected readonly r = this.servico.referencias;
-  protected readonly padroes: Padrao[] = ['popular', 'normal', 'alto'];
-  protected readonly nome: Record<Padrao, string> = {
-    popular: 'popular',
-    normal: 'normal',
-    alto: 'alto',
-  };
+  protected readonly numero = numero;
 
-  protected definirCustoM2(padrao: Padrao, valor: number | null): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({
-      custoM2Padrao: { ...this.r().custoM2Padrao, [padrao]: valor },
+  protected readonly custo = porPadrao('custoM2Padrao', 'Padrão');
+  protected readonly cub = porPadrao('cubM2Padrao', 'CUB');
+  protected readonly venda = porPadrao('precoVendaM2Padrao', 'Venda');
+  protected readonly compraEVenda = [
+    pct('pctItbi', 'ITBI', 'Varia por município.'),
+    pct('pctRegistro', 'Escritura e registro'),
+    pct('pctCorretagemVenda', 'Corretagem na venda'),
+  ];
+  protected readonly obra = [
+    pct('pctContingencia', 'Contingência'),
+    pct('pctMaoObraImplicita', 'Mão de obra no orçamento', 'Quanto do R$/m² corresponde a mão de obra.'),
+    pct('pctEncargosFolha', 'Encargos sobre a folha'),
+  ];
+  protected readonly prazosEMargem = [
+    prazo('prazoObraMeses', 'Prazo de obra padrão'),
+    prazo('prazoVendaMeses', 'Prazo de venda padrão'),
+    pct('margemDesejada', 'Margem desejada padrão'),
+  ];
+  protected readonly metas = [
+    pct('metas.margemVerde', 'Margem para ficar verde'),
+    pct('metas.roiVerde', 'Retorno anual para ficar verde'),
+    pct('metas.margemAmarela', 'Margem mínima aceitável', 'Abaixo disso o projeto fica vermelho.'),
+    {
+      ...pct(
+        'metas.desvioFisicoFinanceiro',
+        'Descolamento que gera alerta',
+        'Diferença entre avanço financeiro e físico que dispara o aviso de ritmo.',
+      ),
+      sufixo: 'pontos',
+    },
+  ];
+  protected readonly tributos = [
+    {
+      ...pct('tributos.ret.aliquota', 'RET', '4% no geral, 1% em programas habitacionais.'),
+      sufixo: '% da receita',
+    },
+  ];
+
+  protected async restaurar(): Promise<void> {
+    const n = this.servico.quantidadeAjustes();
+    const confirmado = await this.dialogos.confirmar({
+      titulo: 'Restaurar os valores originais?',
+      mensagem:
+        n === 1
+          ? 'O campo que você ajustou neste aparelho volta ao valor original, em todos os seus projetos.'
+          : `Os ${n} campos que você ajustou neste aparelho voltam ao valor original, em todos os seus projetos.`,
+      confirmar: 'Restaurar',
+      destrutiva: true,
     });
-  }
-
-  protected definirCub(padrao: Padrao, valor: number | null): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({ cubM2Padrao: { ...this.r().cubM2Padrao, [padrao]: valor } });
-  }
-
-  protected definirVenda(padrao: Padrao, valor: number | null): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({
-      precoVendaM2Padrao: { ...this.r().precoVendaM2Padrao, [padrao]: valor },
-    });
-  }
-
-  protected definirNumero(
-    campo:
-      | 'pctItbi'
-      | 'pctRegistro'
-      | 'pctCorretagemVenda'
-      | 'pctContingencia'
-      | 'pctMaoObraImplicita'
-      | 'pctEncargosFolha'
-      | 'prazoObraMeses'
-      | 'prazoVendaMeses'
-      | 'margemDesejada',
-    valor: number | null,
-  ): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({ [campo]: valor } as Partial<Referencias>);
-  }
-
-  protected definirMeta(campo: keyof Referencias['metas'], valor: number | null): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({ metas: { ...this.r().metas, [campo]: valor } });
-  }
-
-  protected definirRet(valor: number | null): void {
-    if (valor === null) return;
-    this.servico.salvarLocal({
-      tributos: { ...this.r().tributos, ret: { aliquota: valor } },
-    });
+    if (confirmado) this.servico.restaurarPadrao();
   }
 }
