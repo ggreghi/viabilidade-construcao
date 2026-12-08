@@ -16,8 +16,10 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
     @if (r) {
       <div class="conteudo secao">
         <!-- ----------------------------------------- ponto de ruptura -->
-        <section class="cartao ruptura" [attr.data-apertado]="apertado()">
-          <div class="cartao__titulo"><h2>Até onde dá para errar</h2></div>
+        <section class="cartao bloco ruptura" [attr.data-apertado]="apertado()">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Até onde dá para errar</h2></div>
+          </header>
           @if (r.rupturaCustoPct === null) {
             <p class="ruptura__frase">
               Este projeto já não dá lucro nos números atuais, então não existe margem de erro a
@@ -40,20 +42,22 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
         </section>
 
         <!-- ----------------------------------------- controles -->
-        <section class="cartao">
-          <div class="cartao__titulo">
-            <h2>Mexa nos números e veja o que acontece</h2>
-            @if (mexido()) {
-              <button mat-button type="button" (click)="servico.zerarSensibilidade()">
-                <mat-icon>restart_alt</mat-icon>
-                Voltar ao previsto
-              </button>
-            }
-          </div>
-          <p class="cartao__apoio">
-            Estes controles não alteram o seu projeto: servem para testar hipóteses. Todos os
-            indicadores do app acompanham enquanto você arrasta.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo">
+              <h2>Mexa nos números e veja o que acontece</h2>
+              @if (mexido()) {
+                <button mat-button type="button" (click)="servico.zerarSensibilidade()">
+                  <mat-icon>restart_alt</mat-icon>
+                  Voltar ao previsto
+                </button>
+              }
+            </div>
+            <p class="cartao__apoio">
+              Estes controles não alteram o seu projeto: servem para testar hipóteses. Todos os
+              indicadores do app acompanham enquanto você arrasta.
+            </p>
+          </header>
 
           <div class="controles">
             <div class="controle">
@@ -63,7 +67,7 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
                   {{ sens().dCusto > 0 ? '+' : '' }}{{ pct(sens().dCusto, 0) }}
                 </strong>
               </label>
-              <mat-slider min="-30" max="30" step="1" discrete>
+              <mat-slider class="centrado" min="-30" max="30" step="1" discrete>
                 <input
                   id="s-custo"
                   matSliderThumb
@@ -71,6 +75,7 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
                   (valueChange)="servico.definirSensibilidade({ dCusto: $event })"
                 />
               </mat-slider>
+              <div class="escala" aria-hidden="true"><span>−30%</span><span>previsto</span><span>+30%</span></div>
             </div>
 
             <div class="controle">
@@ -80,7 +85,7 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
                   {{ sens().dPreco > 0 ? '+' : '' }}{{ pct(sens().dPreco, 0) }}
                 </strong>
               </label>
-              <mat-slider min="-30" max="30" step="1" discrete>
+              <mat-slider class="centrado" min="-30" max="30" step="1" discrete>
                 <input
                   id="s-preco"
                   matSliderThumb
@@ -88,13 +93,18 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
                   (valueChange)="servico.definirSensibilidade({ dPreco: $event })"
                 />
               </mat-slider>
+              <div class="escala" aria-hidden="true"><span>−30%</span><span>previsto</span><span>+30%</span></div>
             </div>
 
             <div class="controle">
               <label for="s-prazo">
                 Atraso até vender
                 <strong [class.num-vermelho]="sens().dPrazoMeses > 0">
-                  {{ sens().dPrazoMeses > 0 ? '+' : '' }}{{ sens().dPrazoMeses }} meses
+                  @switch (sens().dPrazoMeses) {
+                    @case (0) { nenhum }
+                    @case (1) { +1 mês }
+                    @default { +{{ sens().dPrazoMeses }} meses }
+                  }
                 </strong>
               </label>
               <mat-slider min="0" max="12" step="1" discrete>
@@ -105,6 +115,7 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
                   (valueChange)="servico.definirSensibilidade({ dPrazoMeses: $event })"
                 />
               </mat-slider>
+              <div class="escala" aria-hidden="true"><span>no prazo</span><span>+12 meses</span></div>
             </div>
           </div>
 
@@ -145,19 +156,21 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
         </section>
 
         <!-- ----------------------------------------- três cenários -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Pessimista, realista e otimista</h2></div>
-          <p class="cartao__apoio">
-            Gerados automaticamente a partir das referências. O pessimista é o que costuma
-            acontecer de verdade quando é a primeira obra.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Pessimista, realista e otimista</h2></div>
+            <p class="cartao__apoio">
+              Gerados automaticamente a partir das referências. O pessimista é o que costuma
+              acontecer de verdade quando é a primeira obra.
+            </p>
+          </header>
 
           <div class="rolagem">
-            <table class="tabela">
+            <table class="tabela tabela-cartoes tabela-cenarios">
               <thead>
                 <tr>
                   <th>Cenário</th>
-                  <th class="num">Premissas</th>
+                  <th>Premissas</th>
                   <th class="num">Custo total</th>
                   <th class="num">Venda</th>
                   <th class="num">Lucro líquido</th>
@@ -167,16 +180,16 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
               <tbody>
                 @for (c of cenarios(); track c.nome) {
                   <tr>
-                    <td>
+                    <td class="celula-principal">
                       <span class="etiqueta" [class]="'etiqueta--' + c.semaforo">{{ c.nome }}</span>
                     </td>
-                    <td class="num suave">{{ premissas(c.sensibilidade) }}</td>
-                    <td class="num">{{ dinheiro(c.custoTotal) }}</td>
-                    <td class="num">{{ dinheiro(c.precoVenda) }}</td>
-                    <td class="num" [class.num-vermelho]="c.lucroLiquido < 0">
+                    <td class="premissas">{{ premissas(c.sensibilidade) }}</td>
+                    <td class="num valor" data-rotulo="Custo total">{{ dinheiro(c.custoTotal) }}</td>
+                    <td class="num valor" data-rotulo="Venda">{{ dinheiro(c.precoVenda) }}</td>
+                    <td class="num valor" data-rotulo="Lucro líquido" [class.num-vermelho]="c.lucroLiquido < 0">
                       {{ dinheiro(c.lucroLiquido) }}
                     </td>
-                    <td class="num">
+                    <td class="num celula-canto margem" data-rotulo="Margem">
                       <strong>{{ pct(c.margemLiquida) }}</strong>
                     </td>
                   </tr>
@@ -200,16 +213,9 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
     }
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
+    /* Uma frase só: o respiro de bloco (24 px) ficaria maior que ela. */
+    .ruptura.bloco {
+      gap: var(--espaco-2);
     }
     .ruptura {
       border-left: 4px solid var(--verde);
@@ -218,6 +224,7 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
       border-left-color: var(--amarelo);
     }
     .ruptura__frase {
+      margin: 0;
       font-size: var(--t-corpo);
       line-height: 1.55;
     }
@@ -227,8 +234,8 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
     }
     .controles {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 0.5rem 1.2rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+      gap: var(--espaco-4) var(--espaco-6);
     }
     .controle {
       display: flex;
@@ -247,12 +254,49 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
       color: var(--texto);
       font-variant-numeric: tabular-nums;
     }
+    /* O Material põe 8 px de margem dos lados; com width: 100% o trilho
+       passava da coluna. Em bloco, ele ocupa a coluna menos as margens. */
     mat-slider {
-      width: 100%;
+      display: block;
+      width: auto;
     }
-    .suave {
+    /* Nos dois controles de ±30% o meio é o previsto: o trilho todo neutro,
+       para o azul até o meio não parecer "metade". */
+    .centrado {
+      --mat-slider-active-track-color: var(--mat-sys-surface-variant);
+    }
+    .escala {
+      display: flex;
+      justify-content: space-between;
+      margin: -6px 8px 0;
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
-      font-size: var(--t-rotulo);
+      font-variant-numeric: tabular-nums;
+    }
+    .premissas {
+      font-size: var(--t-apoio);
+      color: var(--texto-suave);
+    }
+    @media (max-width: 680px) {
+      /* Cartão: nome e margem em cima, premissas embaixo, e os três valores
+         lado a lado. */
+      .tabela-cenarios .celula-principal {
+        align-items: flex-start;
+      }
+      .tabela-cenarios .celula-canto {
+        order: 1;
+      }
+      .tabela-cenarios .premissas {
+        order: 2;
+        flex-basis: 100%;
+      }
+      .tabela-cenarios .valor {
+        order: 3;
+        flex: 1 1 calc(33% - var(--espaco-3));
+      }
+      .tabela-cenarios .margem strong {
+        font-size: var(--t-secao);
+      }
     }
   `,
 })
