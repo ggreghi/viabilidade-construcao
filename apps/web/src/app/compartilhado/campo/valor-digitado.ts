@@ -64,6 +64,9 @@ export class ValorDigitado {
   /** O valor que, até onde este campo sabe, está do lado de fora. */
   private conhecido: number | null | undefined;
 
+  /** A colagem em curso substitui o campo inteiro (nada fica do texto antigo). */
+  private colagemInteira = false;
+
   constructor() {
     effect(() => {
       const valor = this.valor();
@@ -82,6 +85,10 @@ export class ValorDigitado {
    */
   protected antesDeDigitar(evento: InputEvent): void {
     const { selectionStart: inicio, selectionEnd: fim, value } = this.campo;
+    if (evento.inputType === 'insertFromPaste' || evento.inputType === 'insertFromDrop') {
+      this.colagemInteira = !value || (inicio === 0 && fim === value.length);
+      return;
+    }
     if (inicio === null || inicio !== fim) return;
     if (evento.inputType === 'deleteContentBackward' && inicio > 1 && value[inicio - 1] === '.') {
       evento.preventDefault();
@@ -95,14 +102,18 @@ export class ValorDigitado {
   protected aoDigitar(evento: Event): void {
     const bruto = this.campo.value;
     const tipoEntrada = (evento as InputEvent).inputType ?? '';
-    if (tipoEntrada === 'insertFromPaste' || tipoEntrada === 'insertFromDrop') {
-      // Texto colado chega inteiro, então dá para ler com contexto:
-      // "1234.56" é decimal, "R$ 1.234,56" é dinheiro, "450 mil" é atalho.
+    const colagem = tipoEntrada === 'insertFromPaste' || tipoEntrada === 'insertFromDrop';
+    if (colagem && this.colagemInteira) {
+      // Texto colado no campo todo dá para ler com contexto: "1234.56" é
+      // decimal, "R$ 1.234,56" é dinheiro, "450 mil" é atalho. Colado no meio
+      // de um número já formatado ("1.000" + "500"), vale a máscara, como se
+      // fosse digitado; ler "1.000500" inteiro daria 1,0005.
       const lido = lerValorBR(bruto);
       if (lido !== null) {
         const texto = formatarDigitavel(lido, this.tipo());
         this.escrever(texto, texto.length);
-        this.emitir(lido);
+        // O valor é o que o campo mostra: meses inteiros, dinheiro em centavos.
+        this.emitir(lerDigitado(texto, this.tipo()).valor);
         return;
       }
     }

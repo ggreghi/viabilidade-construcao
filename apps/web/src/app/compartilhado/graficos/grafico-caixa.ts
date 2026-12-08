@@ -63,7 +63,7 @@ const B = 26;
           <line class="zero" [attr.x1]="g.esquerda" [attr.x2]="d.w - R" [attr.y1]="g.yZero" [attr.y2]="g.yZero" />
 
           <!-- pico de necessidade de caixa: o valor vai na legenda -->
-          <g class="pico">
+          <g class="pico" [attr.display]="g.pico.valor < 0 ? null : 'none'">
             <line [attr.x1]="g.pico.x" [attr.x2]="g.pico.x" [attr.y1]="g.yZero" [attr.y2]="g.pico.y" />
             <circle [attr.cx]="g.pico.x" [attr.cy]="g.pico.y" r="4.5" />
             <text [attr.x]="g.pico.rotuloX" [attr.y]="g.pico.y - 10" [attr.text-anchor]="g.pico.ancora">
@@ -81,9 +81,11 @@ const B = 26;
 
         <figcaption class="legenda">
           <span class="chave chave--saldo">Saldo acumulado, por mês do projeto</span>
-          <span class="chave chave--pico">
-            Pico: {{ dinheiro(-g.pico.valor) }} no mês {{ g.pico.mes }}
-          </span>
+          @if (g.pico.valor < 0) {
+            <span class="chave chave--pico">
+              Pico: {{ dinheiro(-g.pico.valor) }} no mês {{ g.pico.mes }}
+            </span>
+          }
         </figcaption>
       </figure>
     }
@@ -279,6 +281,8 @@ export class GraficoCaixa {
     if (!fluxo.length) return 'Fluxo de caixa';
     const minimo = Math.min(0, ...fluxo.map((f) => f.acumulado));
     const fim = fluxo[fluxo.length - 1]?.acumulado ?? 0;
-    return `Saldo de caixa acumulado ao longo de ${fluxo.length - 1} meses. Necessidade máxima de ${dinheiro(-minimo)}, saldo final de ${dinheiro(fim)}.`;
+    // Saldo que nunca fica negativo não tem pico; e dinheiro(-0) sairia "-R$ 0".
+    const pico = minimo < 0 ? ` Necessidade máxima de ${dinheiro(-minimo)},` : ' O saldo não fica negativo;';
+    return `Saldo de caixa acumulado ao longo de ${fluxo.length - 1} meses.${pico} saldo final de ${dinheiro(fim)}.`;
   });
 }

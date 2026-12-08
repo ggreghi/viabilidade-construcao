@@ -110,7 +110,9 @@ export class ReferenciasService {
         delete tributos['pf'];
         delete tributos['presumido'];
       }
-      this.ajustes.set(podar(ajustes));
+      // Também gravavam o bloco todo de um grupo (todos os padrões, todas as
+      // metas): o que é igual ao valor original não é ajuste.
+      this.ajustes.set(podar(semIguais(ajustes, REFERENCIAS_PADRAO)));
     } catch {
       /* JSON corrompido: fica no padrão */
     }
@@ -154,6 +156,16 @@ function sobrepor<T>(base: T, ajustes: Ajustes): T {
     saida[chave] = ehObjeto(valor) && ehObjeto(original) ? sobrepor(original, valor) : valor;
   }
   return saida as T;
+}
+
+/** Tira do ajuste as folhas iguais à base. */
+function semIguais(ajustes: Ajustes, base: unknown): Ajustes {
+  for (const [chave, valor] of Object.entries(ajustes)) {
+    const original = ehObjeto(base) ? base[chave] : undefined;
+    if (ehObjeto(valor)) semIguais(valor, original);
+    else if (typeof valor === 'number' && valor === original) delete ajustes[chave];
+  }
+  return ajustes;
 }
 
 /** Tira os grupos que ficaram vazios depois de desfazer um ajuste. */
