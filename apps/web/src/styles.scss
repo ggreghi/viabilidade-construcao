@@ -753,6 +753,11 @@ table.tabela .num {
   --mat-button-filled-container-color: var(--vermelho);
   --mat-button-filled-label-text-color: var(--superficie);
 }
+.botao-perigo.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-label-text-color: var(--vermelho);
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--vermelho) 50%, transparent);
+  --mat-button-outlined-state-layer-color: var(--vermelho);
+}
 
 /* ---------------------------------------------------------------------------
    Diálogos — substituem prompt() e confirm() do navegador.
@@ -767,12 +772,20 @@ table.tabela .num {
   --mat-dialog-subhead-color: var(--texto);
   --mat-dialog-subhead-size: var(--t-secao);
   --mat-dialog-subhead-weight: 650;
+  /* O título com o nome do projeto quebra em duas linhas no celular; com a
+     altura de linha do M3 (32 px) as linhas ficavam soltas. */
+  --mat-dialog-subhead-line-height: 1.35;
   --mat-dialog-supporting-text-color: var(--texto);
   --mat-dialog-supporting-text-size: var(--t-corpo);
   --mat-dialog-supporting-text-line-height: 1.5;
-  --mat-dialog-headline-padding: var(--espaco-6) var(--espaco-6) 0;
+  --mat-dialog-headline-padding: var(--espaco-6) var(--espaco-6) var(--espaco-2);
   --mat-dialog-content-padding: var(--espaco-3) var(--espaco-6) var(--espaco-2);
   --mat-dialog-actions-padding: var(--espaco-2) var(--espaco-4) var(--espaco-4);
+}
+/* O M3 põe um espaçador de 40 px antes do título para alinhar a linha de
+   base; com o título em duas linhas ele só abre um buraco em cima. */
+.mat-mdc-dialog-container .mat-mdc-dialog-title::before {
+  display: none;
 }
 
 @media print {
