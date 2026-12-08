@@ -295,8 +295,25 @@ const ABAS: Aba[] = [
       .cabecalho {
         position: static;
       }
+      /* No celular o selo da margem desce para baixo do nome, numa linha só:
+         ao lado, ele espremia o título em três linhas e o cabeçalho passava
+         de 260 px antes da primeira aba. */
       .cabecalho__interno {
-        align-items: flex-start;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--espaco-2);
+      }
+      .cabecalho__semaforo {
+        flex-direction: row;
+        align-items: baseline;
+        align-self: flex-start;
+        gap: var(--espaco-2);
+        /* alinhado ao texto do título, depois da seta de voltar */
+        margin-left: calc(44px - 0.6rem + 0.4rem);
+        padding: var(--espaco-1) var(--espaco-3);
+      }
+      .cabecalho__semaforo strong {
+        font-size: var(--t-secao);
       }
       /* O rótulo continua: onze ícones mudos não são navegação, e rolar uma
          faixa com nome escrito é melhor do que adivinhar pelo desenho. */
