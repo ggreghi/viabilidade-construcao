@@ -301,6 +301,62 @@ legend.grupo__titulo + * {
   color: var(--texto-suave);
 }
 
+/* Opções em cartão: escolha única em que cada opção precisa de uma linha de
+   explicação. O rótulo ocupa o cartão inteiro, então qualquer ponto dele
+   marca a opção; a escolhida ganha a borda e um fundo leve da cor primária.
+   Texto longo quebra linha dentro do cartão em vez de alargar a coluna. */
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+
+.opcao.mat-mdc-radio-button {
+  display: block;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-campo);
+  padding-left: var(--espaco-1);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.opcao.mat-mdc-radio-button:hover {
+  border-color: var(--texto-suave);
+}
+
+.opcao.mat-mdc-radio-checked {
+  border-color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 7%, transparent);
+}
+
+.opcao .mdc-form-field {
+  display: flex;
+  width: 100%;
+}
+
+.opcao .mdc-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espaco-2) var(--espaco-3) var(--espaco-2) 0;
+  cursor: pointer;
+}
+
+.opcao__titulo {
+  font-size: var(--t-corpo);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--texto);
+}
+
+.opcao__descricao {
+  font-size: var(--t-apoio);
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
 /* Qualquer tabela larga rola dentro deste quadro, não na página. */
 .rolagem {
   overflow-x: auto;
@@ -638,14 +694,15 @@ table.tabela .num {
   --mat-form-field-container-vertical-padding: 10px;
   --mat-form-field-filled-label-display: block;
   --mat-form-field-outlined-container-shape: var(--raio-campo);
-}
 
-/* Placeholder é exemplo ou referência, nunca valor: na cor de apoio (5,2:1 no
-   claro, 6,6:1 no escuro), para o campo não parecer já preenchido. O campo de
-   número (app-campo) pinta o seu de roxo quando é a referência de mercado. */
-.mat-mdc-form-field input.mat-mdc-input-element::placeholder {
-  color: var(--texto-suave);
-  opacity: 1;
+  /* Placeholder é exemplo ou referência, nunca valor: na cor de apoio (5,2:1
+     no claro, 6,6:1 no escuro), para o campo não parecer já preenchido. Vai
+     pelo token, e não por cima do ::placeholder, porque o Material esconde o
+     placeholder (opacidade 0) enquanto o rótulo está dentro do campo; mexer na
+     opacidade punha o exemplo embaixo do rótulo. O campo de número (app-campo)
+     pinta o seu de roxo quando é a referência de mercado. */
+  --mat-form-field-outlined-input-text-placeholder-color: var(--texto-suave);
+  --mat-form-field-filled-input-text-placeholder-color: var(--texto-suave);
 }
 
 /* A linha de apoio é texto de leitura, não rótulo: 13 px, como as notas. */
