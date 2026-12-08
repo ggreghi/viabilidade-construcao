@@ -36,103 +36,119 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
     @let r = resultado();
     @if (p && r) {
       <div class="conteudo secao">
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Preço de venda</h2></div>
-          <p class="cartao__apoio">
-            Informe o preço por m² praticado no bairro e o app calcula o total. Se você já tem um
-            preço fechado, preencha o campo de valor cheio: ele manda sobre o cálculo por m².
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Preço de venda</h2></div>
+            <p class="cartao__apoio">
+              Informe o preço por m² praticado no bairro e o app calcula o total. Se você já tem um
+              preço fechado, preencha o campo de valor cheio: ele manda sobre o cálculo por m².
+            </p>
+          </header>
 
-          <div class="grade-campos">
-            <app-campo
-              rotulo="Preço por m² no bairro"
-              sufixo="/m²"
-              [valor]="p.venda.precoMercadoM2"
-              [referencia]="precoMercadoReferencia()"
-              dica="O número mais importante da conta toda."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.precoMercadoM2 = $event))"
-            />
-            <app-campo
-              rotulo="Preço de venda fechado"
-              [valor]="p.venda.precoVenda"
-              [referencia]="precoPorM2Total()"
-              dica="Deixe em branco para o app calcular pela área e pelo preço por m²."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.precoVenda = $event))"
-            />
-            <app-campo
-              rotulo="Corretagem"
-              tipo="percentual"
-              sufixo="%"
-              [valor]="p.venda.pctCorretagem"
-              [referencia]="referencias().pctCorretagemVenda"
-              dica="De 5% a 6% é o usual para residencial."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.pctCorretagem = $event))"
-            />
-            <app-campo
-              rotulo="Marketing"
-              [valor]="p.venda.marketing"
-              [referencia]="referencias().marketing"
-              dica="Fotos, anúncios, placa e decoração para a visita."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.marketing = $event))"
-            />
-            <app-campo
-              rotulo="Cartório e certidões da venda"
-              [valor]="p.venda.cartorio"
-              [referencia]="referencias().cartorioVenda"
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.cartorio = $event))"
-            />
-            <app-campo
-              rotulo="Margem desejada"
-              tipo="percentual"
-              sufixo="%"
-              [valor]="p.venda.margemDesejada"
-              [referencia]="referencias().margemDesejada"
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.venda.margemDesejada = $event))"
-            />
-          </div>
+          <fieldset class="grupo">
+            <legend class="grupo__titulo">Preço e margem</legend>
+            <div class="grade-campos">
+              <app-campo
+                rotulo="Preço por m² no bairro"
+                sufixo="/m²"
+                [valor]="p.venda.precoMercadoM2"
+                [referencia]="precoMercadoReferencia()"
+                dica="O número mais importante da conta toda."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.precoMercadoM2 = $event))"
+              />
+              <app-campo
+                rotulo="Preço de venda fechado"
+                [valor]="p.venda.precoVenda"
+                [referencia]="precoPorM2Total()"
+                dica="Deixe em branco para o app calcular pela área e pelo preço por m²."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.precoVenda = $event))"
+              />
+              <app-campo
+                rotulo="Margem desejada"
+                tipo="percentual"
+                sufixo="%"
+                [valor]="p.venda.margemDesejada"
+                [referencia]="referencias().margemDesejada"
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.margemDesejada = $event))"
+              />
+            </div>
+          </fieldset>
 
-          <div class="grade-indicadores">
-            <app-indicador
-              rotulo="Receita da venda"
-              [valor]="dinheiro(r.precoVenda)"
-              [explicacao]="dinheiro(r.precoVendaPorM2) + ' por m²'"
-            />
-            <app-indicador
-              rotulo="Corretagem"
-              [valor]="dinheiro(r.corretagem)"
-              [explicacao]="pct(p.venda.pctCorretagem ?? referencias().pctCorretagemVenda) + ' do preço'"
-            />
-            <app-indicador
-              rotulo="Imposto sobre a venda"
-              [valor]="dinheiro(r.tributo.total)"
-              [explicacao]="pct(r.tributo.pctSobreReceita) + ' da receita'"
-            />
-            <app-indicador
-              rotulo="Sobra para você"
-              [valor]="dinheiro(r.lucroLiquido)"
-              [explicacao]="pct(r.margemLiquida) + ' de margem líquida'"
-              [tom]="r.lucroLiquido > 0 ? 'verde' : 'vermelho'"
-            />
+          <fieldset class="grupo">
+            <legend class="grupo__titulo">Custos da venda</legend>
+            <div class="grade-campos">
+              <app-campo
+                rotulo="Corretagem"
+                tipo="percentual"
+                sufixo="%"
+                [valor]="p.venda.pctCorretagem"
+                [referencia]="referencias().pctCorretagemVenda"
+                dica="De 5% a 6% é o usual para residencial."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.pctCorretagem = $event))"
+              />
+              <app-campo
+                rotulo="Marketing"
+                [valor]="p.venda.marketing"
+                [referencia]="referencias().marketing"
+                dica="Fotos, anúncios, placa e decoração para a visita."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.marketing = $event))"
+              />
+              <app-campo
+                rotulo="Cartório e certidões da venda"
+                [valor]="p.venda.cartorio"
+                [referencia]="referencias().cartorioVenda"
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.venda.cartorio = $event))"
+              />
+            </div>
+          </fieldset>
+
+          <div class="grupo">
+            <h3 class="grupo__titulo">Resultado da venda</h3>
+            <div class="grade-indicadores">
+              <app-indicador
+                rotulo="Receita da venda"
+                [valor]="dinheiro(r.precoVenda)"
+                [explicacao]="dinheiro(r.precoVendaPorM2) + ' por m²'"
+              />
+              <app-indicador
+                rotulo="Corretagem"
+                [valor]="dinheiro(r.corretagem)"
+                [explicacao]="pct(p.venda.pctCorretagem ?? referencias().pctCorretagemVenda) + ' do preço'"
+              />
+              <app-indicador
+                rotulo="Imposto sobre a venda"
+                [valor]="dinheiro(r.tributo.total)"
+                [explicacao]="pct(r.tributo.pctSobreReceita) + ' da receita'"
+              />
+              <app-indicador
+                rotulo="Sobra para você"
+                [valor]="dinheiro(r.lucroLiquido)"
+                [explicacao]="pct(r.margemLiquida) + ' de margem líquida'"
+                [tom]="r.lucroLiquido > 0 ? 'verde' : 'vermelho'"
+              />
+            </div>
           </div>
         </section>
 
         <!-- ------------------------------------------- comparação de regimes -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Qual regime pagar menos imposto</h2></div>
-          <p class="cartao__apoio">
-            Esta escolha sozinha pode valer dezenas de milhares de reais. Note que a pessoa física
-            paga sobre o <strong>lucro</strong> e os regimes de empresa pagam sobre a
-            <strong>receita</strong> — por isso a ordem muda conforme a sua margem.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Qual regime pagar menos imposto</h2></div>
+            <p class="cartao__apoio">
+              Esta escolha sozinha pode valer dezenas de milhares de reais. Note que a pessoa
+              física paga sobre o <strong>lucro</strong> e os regimes de empresa pagam sobre a
+              <strong>receita</strong> — por isso a ordem muda conforme a sua margem.
+            </p>
+          </header>
 
           <div class="rolagem">
-            <table class="tabela">
+            <table class="tabela tabela-cartoes tabela-regimes">
               <thead>
                 <tr>
                   <th>Regime</th>
@@ -140,13 +156,13 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
                   <th class="num">% da receita</th>
                   <th class="num">Lucro líquido</th>
                   <th class="num">Margem</th>
-                  <th></th>
+                  <th><span class="sr-only">Ação</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (c of comparativo(); track c.regime) {
                   <tr [class.escolhido]="c.regime === p.venda.regime" [class.melhor]="c.melhor">
-                    <td>
+                    <td class="celula-principal">
                       <div class="regime">
                         <span class="regime__nome">
                           {{ nomeRegime[c.regime] }}
@@ -160,15 +176,22 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
                         <span class="regime__nota">{{ explicacaoRegime[c.regime] }}</span>
                       </div>
                     </td>
-                    <td class="num">{{ dinheiro(c.detalhe.total) }}</td>
-                    <td class="num suave">{{ pct(c.detalhe.pctSobreReceita) }}</td>
-                    <td class="num">{{ dinheiro(c.lucro) }}</td>
-                    <td class="num">
+                    <td class="num" data-rotulo="Imposto">{{ dinheiro(c.detalhe.total) }}</td>
+                    <td class="num suave" data-rotulo="% da receita">
+                      {{ pct(c.detalhe.pctSobreReceita) }}
+                    </td>
+                    <td class="num" data-rotulo="Lucro líquido">{{ dinheiro(c.lucro) }}</td>
+                    <td class="num" data-rotulo="Margem">
                       <strong>{{ pct(c.margem) }}</strong>
                     </td>
-                    <td class="num">
+                    <td class="num acao">
                       @if (podeEditar() && c.regime !== p.venda.regime) {
-                        <button mat-button type="button" (click)="usarRegime(c.regime)">
+                        <button
+                          mat-button
+                          type="button"
+                          [attr.aria-label]="'Usar ' + nomeRegime[c.regime]"
+                          (click)="usarRegime(c.regime)"
+                        >
                           Usar este
                         </button>
                       }
@@ -202,14 +225,16 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
         </section>
 
         <!-- ------------------------------------------- detalhe do regime atual -->
-        <section class="cartao">
-          <div class="cartao__titulo">
-            <h2>Como se chega a {{ dinheiro(r.tributo.total) }}</h2>
-          </div>
-          <p class="cartao__apoio">Decomposição do imposto no regime em uso.</p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo">
+              <h2>Como se chega a {{ dinheiro(r.tributo.total) }}</h2>
+            </div>
+            <p class="cartao__apoio">Decomposição do imposto no regime em uso.</p>
+          </header>
 
           <div class="rolagem">
-            <table class="tabela">
+            <table class="tabela tabela-decomposicao">
               <tbody>
                 @if (r.tributo.regime === 'pf') {
                   <tr>
@@ -247,26 +272,14 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
     }
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
-    }
     .cartao__apoio strong {
       color: var(--texto);
     }
     .regime {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
-      min-width: 280px;
-      max-width: 420px;
+      gap: 2px;
+      max-width: 440px;
     }
     .regime__nome {
       display: inline-flex;
@@ -276,7 +289,7 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
       font-weight: 600;
     }
     .regime__nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.4;
     }
@@ -295,6 +308,46 @@ const EXPLICACAO_REGIME: Record<RegimeTributario, string> = {
     tr.total td {
       border-bottom: 0;
       border-top: 2px solid var(--borda-forte);
+    }
+    /* Duas colunas, texto e valor: cabe em qualquer largura, sem rolar. */
+    table.tabela-decomposicao {
+      min-width: 0;
+    }
+    table.tabela-decomposicao td.num {
+      white-space: nowrap;
+    }
+    .tabela-regimes .acao {
+      width: 1%;
+      white-space: nowrap;
+    }
+    @media (max-width: 680px) {
+      /* No celular cada regime é um cartão: nome e explicação em cima, os
+         quatro números dois a dois e o botão no fim. */
+      .tabela-regimes td.celula-principal {
+        flex-basis: 100%;
+      }
+      .tabela-regimes td.acao {
+        flex-basis: 100%;
+        width: auto;
+      }
+      .tabela-regimes td.acao:not(:has(button)) {
+        display: none;
+      }
+      /* O botão tem 48 px de toque; a margem negativa tira a folga extra
+         em volta dele, sem diminuir o alvo. */
+      .tabela-regimes td.acao button {
+        align-self: flex-start;
+        margin: calc(-1 * var(--espaco-2)) 0 calc(-1 * var(--espaco-2)) calc(-1 * var(--espaco-3));
+      }
+      .tabela-regimes tr.escolhido {
+        margin: 0 calc(-1 * var(--espaco-3));
+        padding-inline: var(--espaco-3);
+        border-radius: var(--raio-campo);
+        background: color-mix(in srgb, var(--serie-0) 7%, transparent);
+      }
+      .tabela-regimes tr.escolhido td {
+        background: none;
+      }
     }
   `,
 })
