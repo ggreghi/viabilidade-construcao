@@ -100,7 +100,7 @@ const B = 26;
       flex-wrap: wrap;
       gap: 0.4rem 1rem;
       margin-top: 0.5rem;
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
     }
     .chave { display: inline-flex; align-items: center; gap: 0.35rem; }

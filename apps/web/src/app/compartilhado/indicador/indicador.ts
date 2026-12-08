@@ -108,8 +108,9 @@ export type NivelIndicador = 'primario' | 'secundario';
       color: var(--texto);
       font-variant-numeric: tabular-nums;
     }
+    /* Frase de leitura, não rótulo: 13 px (11 fica para caixa-alta). */
     .indicador__nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.4;
     }

@@ -166,7 +166,7 @@ import { TemaService } from './nucleo/tema.service';
       font-size: var(--t-corpo);
     }
     .menu__cabecalho span {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
     }
     .faixa-offline {

@@ -122,12 +122,14 @@ import { AutenticacaoService } from '../../nucleo/autenticacao.service';
       font-size: var(--t-corpo);
       margin-top: 0.25rem;
     }
+    /* 13 px: 11 fica só para rótulo em caixa-alta. É o aviso de que os
+       números são referência; precisa dar para ler. */
     .rodape {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       border-top: 1px solid var(--borda);
-      padding-top: 0.8rem;
-      line-height: 1.45;
+      padding-top: var(--espaco-3);
+      line-height: 1.5;
     }
   `,
 })
