@@ -20,6 +20,7 @@ import {
 import { ProjetosService } from '../../nucleo/projetos.service';
 import { ReferenciasService } from '../../nucleo/referencias.service';
 import { AutenticacaoService } from '../../nucleo/autenticacao.service';
+import { Dialogos } from '../../compartilhado/dialogo/dialogos';
 
 interface Linha {
   projeto: DocumentoProjeto;
@@ -97,6 +98,13 @@ interface Linha {
               </table>
             </div>
           </section>
+        }
+
+        @if (linhas().length >= 2 && selecionados().length < 2) {
+          <p class="dica-comparar nao-imprimir">
+            <mat-icon aria-hidden="true">compare_arrows</mat-icon>
+            Marque dois ou três projetos para comparar os números lado a lado.
+          </p>
         }
 
         <ul class="lista" role="list">
@@ -186,8 +194,8 @@ interface Linha {
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      gap: var(--espaco-3);
+      margin-bottom: var(--espaco-6);
     }
     h1 {
       font-size: var(--t-titulo);
@@ -195,7 +203,21 @@ interface Linha {
     .apoio {
       font-size: var(--t-apoio);
       color: var(--texto-suave);
-      margin-top: 0.15rem;
+      margin-top: var(--espaco-1);
+    }
+    .dica-comparar {
+      display: flex;
+      align-items: center;
+      gap: var(--espaco-2);
+      margin: 0 0 var(--espaco-3);
+      font-size: var(--t-apoio);
+      color: var(--texto-suave);
+    }
+    .dica-comparar mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      flex: none;
     }
     .vazio {
       display: flex;
@@ -224,15 +246,29 @@ interface Linha {
       padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
+      gap: var(--espaco-3);
     }
     .projeto {
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: start;
-      gap: 0.35rem;
-      padding: 0.85rem 0.9rem;
+      gap: var(--espaco-2);
+      padding: var(--espaco-4);
       border-left: 4px solid var(--borda);
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    /* O cartão inteiro abre o projeto: ele reage ao passar o mouse e ao
+       foco do teclado, não só o título. */
+    .projeto:has(.projeto__principal:hover) {
+      border-top-color: var(--borda-forte);
+      border-right-color: var(--borda-forte);
+      border-bottom-color: var(--borda-forte);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--texto) 8%, transparent);
+    }
+    .projeto__principal:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 4px;
+      border-radius: 4px;
     }
     .projeto[data-semaforo='verde'] {
       border-left-color: var(--verde);
@@ -249,7 +285,7 @@ interface Linha {
     .projeto__principal {
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
+      gap: var(--espaco-2);
       text-decoration: none;
       color: inherit;
       min-width: 0;
@@ -258,13 +294,13 @@ interface Linha {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--espaco-2);
     }
     .projeto__topo h2 {
-      font-size: 1rem;
+      font-size: var(--t-secao);
     }
     .projeto__local {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       display: flex;
       flex-wrap: wrap;
@@ -279,8 +315,8 @@ interface Linha {
     .projeto__numeros {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-      gap: 0.3rem 0.9rem;
-      margin: 0.25rem 0 0;
+      gap: var(--espaco-2) var(--espaco-4);
+      margin: var(--espaco-1) 0 0;
     }
     .projeto__numeros dt {
       font-size: var(--t-rotulo);
@@ -296,7 +332,7 @@ interface Linha {
       font-variant-numeric: tabular-nums;
     }
     .comparacao {
-      margin-bottom: 0.9rem;
+      margin-bottom: var(--espaco-4);
     }
     @media (max-width: 560px) {
       .projeto {
@@ -313,6 +349,7 @@ export class Projetos {
   private readonly refs = inject(ReferenciasService);
   private readonly auth = inject(AutenticacaoService);
   private readonly router = inject(Router);
+  private readonly dialogos = inject(Dialogos);
 
   protected readonly dinheiro = dinheiro;
   protected readonly pct = pct;
@@ -382,7 +419,10 @@ export class Projetos {
   protected localDe(p: DocumentoProjeto): string {
     const partes = [p.bairro, p.cidade].filter(Boolean);
     const local = partes.join(', ');
-    const area = p.areaConstruida ? metrosQuadrados(p.areaConstruida) : 'área a definir';
+    // Espaço que não quebra: no celular, "120" e "m²" iam para linhas diferentes.
+    const area = p.areaConstruida
+      ? metrosQuadrados(p.areaConstruida).replace(' ', '\u00a0')
+      : 'área a definir';
     return local ? `${local} · ${area}` : area;
   }
 
@@ -404,9 +444,12 @@ export class Projetos {
   }
 
   protected async excluir(projeto: DocumentoProjeto): Promise<void> {
-    const confirmado = confirm(
-      `Excluir "${projeto.apelido}"? Os lançamentos e o diário de obra vão junto, e isso não dá para desfazer.`,
-    );
+    const confirmado = await this.dialogos.confirmar({
+      titulo: `Excluir "${projeto.apelido}"?`,
+      mensagem: 'Os lançamentos e o diário de obra vão junto, e isso não dá para desfazer.',
+      confirmar: 'Excluir projeto',
+      destrutiva: true,
+    });
     if (!confirmado) return;
     this.selecao.update((s) => s.filter((x) => x !== projeto.id));
     await this.servico.excluir(projeto.id);
