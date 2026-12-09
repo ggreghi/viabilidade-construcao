@@ -88,7 +88,13 @@ export const appConfig: ApplicationConfig = {
 
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
-    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
+    // `dynamic`: a dica embaixo do campo entra no fluxo e empurra o que vem
+    // depois. No padrão (`fixed`) ela é posicionada por cima da linha de
+    // baixo e, quando quebra em duas linhas, cobre o campo seguinte.
+    {
+      provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
+      useValue: { appearance: 'outline', subscriptSizing: 'dynamic' },
+    },
 
     provideFirebaseApp(() => initializeApp(ambiente.firebase)),
 

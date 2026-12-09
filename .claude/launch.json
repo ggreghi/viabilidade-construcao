@@ -8,6 +8,12 @@
       "port": 4200
     },
     {
+      "name": "emuladores",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "emuladores", "--", "--only", "auth,firestore,storage"],
+      "port": 4000
+    },
+    {
       "name": "publicado",
       "url": "https://viabilidade-obra-bf366.web.app"
     }

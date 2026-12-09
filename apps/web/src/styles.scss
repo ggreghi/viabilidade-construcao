@@ -39,7 +39,9 @@ html[data-tema='escuro'] {
   --borda: #dfe3e8;
   --borda-forte: #c4cad1;
   --texto: #1f2933;
-  --texto-suave: #677283;
+  /* #677283 dava 4,35:1 sobre --superficie-2 (etiquetas, aviso informativo).
+     Um tom abaixo passa de 4,5:1 sem mudar a cara. */
+  --texto-suave: #626d7e;
   --trilho: #e6e9ed;
   --sombra: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 4%);
 
@@ -62,7 +64,17 @@ html[data-tema='escuro'] {
 
   /* medidas */
   --raio: 12px;
+  --raio-campo: 4px;
+  --raio-aviso: 10px;
   --largura-maxima: 1180px;
+
+  /* espaçamento — múltiplos de 4, os mesmos das variáveis do Figma */
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
 
   /* ---------------------------------------------------------------------
      Escala tipográfica fechada.
@@ -194,9 +206,10 @@ a {
 
 .cartao__titulo {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0 0.75rem;
   margin-bottom: 0.15rem;
 }
 
@@ -219,16 +232,129 @@ a {
   gap: 1rem;
 }
 
+/* 140 px de mínimo: dois indicadores por linha já no celular de 375 px. */
 .grade-indicadores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--espaco-2);
 }
 
+/* Grade de campos. `auto-fill` mantém a largura da coluna mesmo quando há
+   só dois campos; `start` deixa cada campo com a própria altura — a ajuda
+   aberta num deles empurra a linha, sem esticar os vizinhos. */
 .grade-campos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.15rem 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--espaco-4);
+  align-items: start;
+}
+
+/* Cartão como pilha de blocos (cabeçalho, grupos, tabela), todos com o
+   mesmo respiro entre si. */
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-6);
+}
+
+.bloco__cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
+
+.bloco__cabecalho .cartao__titulo,
+.bloco__cabecalho .cartao__apoio {
+  margin-bottom: 0;
+}
+
+/* Grupo de campos: um título curto e a grade. O título fica fora da borda
+   do fieldset (float) para o espaçamento ser o mesmo em todo navegador. */
+.grupo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.grupo__titulo {
+  margin: 0 0 var(--espaco-3);
+  padding: 0;
+  font-size: var(--t-apoio);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--texto);
+}
+
+legend.grupo__titulo {
+  float: left;
+  width: 100%;
+}
+
+legend.grupo__titulo + * {
+  clear: both;
+}
+
+.grupo__nota {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+/* Opções em cartão: escolha única em que cada opção precisa de uma linha de
+   explicação. O rótulo ocupa o cartão inteiro, então qualquer ponto dele
+   marca a opção; a escolhida ganha a borda e um fundo leve da cor primária.
+   Texto longo quebra linha dentro do cartão em vez de alargar a coluna. */
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-2);
+}
+
+.opcao.mat-mdc-radio-button {
+  display: block;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-campo);
+  padding-left: var(--espaco-1);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.opcao.mat-mdc-radio-button:hover {
+  border-color: var(--texto-suave);
+}
+
+.opcao.mat-mdc-radio-checked {
+  border-color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 7%, transparent);
+}
+
+.opcao .mdc-form-field {
+  display: flex;
+  width: 100%;
+}
+
+.opcao .mdc-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--espaco-2) var(--espaco-3) var(--espaco-2) 0;
+  cursor: pointer;
+}
+
+.opcao__titulo {
+  font-size: var(--t-corpo);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--texto);
+}
+
+.opcao__descricao {
+  font-size: var(--t-apoio);
+  line-height: 1.4;
+  color: var(--texto-suave);
 }
 
 /* Qualquer tabela larga rola dentro deste quadro, não na página. */
@@ -273,6 +399,200 @@ table.tabela .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   Campo compacto — o mesmo campo, na densidade de tabela.
+
+   Mesma borda, raio, foco e cor de estimativa do campo do Material; sem
+   rótulo flutuante nem linha de apoio, porque a coluna já diz o que é. É um
+   <label> em volta do input: clicar em qualquer ponto da caixa (no sufixo,
+   por exemplo) põe o cursor no número. 44 px de altura em qualquer tela.
+--------------------------------------------------------------------------- */
+.campo-compacto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-1);
+  width: 100%;
+  min-width: 96px;
+  max-width: 148px;
+  min-height: 44px;
+  padding: 0 var(--espaco-3);
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: var(--raio-campo);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: var(--t-corpo);
+  text-align: right;
+  cursor: text;
+}
+
+.campo-compacto:hover {
+  border-color: var(--mat-sys-on-surface);
+}
+
+/* 2 px de borda no foco, como o campo do Material — a sombra interna faz o
+   segundo pixel sem mexer no tamanho da caixa. */
+.campo-compacto:focus-within {
+  border-color: var(--mat-sys-primary);
+  box-shadow: inset 0 0 0 1px var(--mat-sys-primary);
+}
+
+.campo-compacto input,
+.campo-compacto select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-compacto select {
+  cursor: pointer;
+}
+
+/* Placeholder: cinza quando é só o zero de quem ainda não digitou; na cor de
+   estimativa quando é a referência de mercado ocupando o lugar do número. */
+.campo-compacto input::placeholder {
+  color: var(--texto-suave);
+  opacity: 1;
+}
+
+.campo-compacto--estimado input::placeholder {
+  color: var(--cor-estimado);
+}
+
+.campo-compacto__sufixo {
+  flex: none;
+  font-size: var(--t-apoio);
+  color: var(--texto-suave);
+}
+
+.campo-compacto--texto {
+  max-width: none;
+  text-align: left;
+}
+
+.campo-compacto--curto {
+  min-width: 72px;
+  max-width: 96px;
+}
+
+.campo-compacto:has(:disabled) {
+  border-style: dashed;
+  color: var(--texto-suave);
+  cursor: not-allowed;
+}
+
+.campo-compacto:has([aria-invalid='true']) {
+  border-color: var(--mat-sys-error);
+  box-shadow: inset 0 0 0 1px var(--mat-sys-error);
+}
+
+/* ---------------------------------------------------------------------------
+   Tabela que vira cartões no celular.
+
+   No desktop é uma tabela comum. Abaixo de 680 px cada linha vira um bloco:
+   a célula principal ocupa a linha toda, e as outras se arrumam duas a duas,
+   cada uma com o rótulo da coluna (data-rotulo) em cima. Assim dá para
+   editar uma etapa inteira sem rolar de lado.
+--------------------------------------------------------------------------- */
+@media (max-width: 680px) {
+  .rolagem:has(> .tabela-cartoes) {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  table.tabela-cartoes {
+    display: block;
+    min-width: 0;
+  }
+
+  .tabela-cartoes thead {
+    display: none;
+  }
+
+  .tabela-cartoes tbody,
+  .tabela-cartoes tfoot {
+    display: block;
+  }
+
+  /* Topo alinhado: os rótulos das colunas ficam na mesma linha mesmo quando
+     uma célula é texto e a vizinha é campo. */
+  .tabela-cartoes tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--espaco-2) var(--espaco-3);
+    padding: var(--espaco-4) 0;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  table.tabela-cartoes td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 calc(50% - var(--espaco-3));
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Rótulo e total alinhados ao início; o número dentro da caixa continua à
+     direita (quem alinha é o .campo-compacto). */
+  table.tabela-cartoes td.num {
+    text-align: left;
+  }
+
+  .tabela-cartoes td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    font-size: var(--t-rotulo);
+    font-weight: 650;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    color: var(--texto-suave);
+  }
+
+  table.tabela-cartoes .celula-principal {
+    flex: 1 1 60%;
+    align-self: center;
+  }
+
+  table.tabela-cartoes .celula-canto {
+    flex: 0 0 auto;
+    align-self: center;
+    align-items: flex-end;
+  }
+
+  .tabela-cartoes .so-desktop {
+    display: none;
+  }
+
+  .tabela-cartoes .campo-compacto {
+    max-width: none;
+  }
+
+  .tabela-cartoes tfoot tr {
+    border-bottom: 0;
+    border-top: 2px solid var(--borda-forte);
+  }
+}
+
+@media (min-width: 681px) {
+  .tabela-cartoes .so-celular {
+    display: none;
+  }
 }
 
 .aviso {
@@ -344,6 +664,16 @@ table.tabela .num {
   border-color: color-mix(in srgb, var(--vermelho) 30%, transparent);
 }
 
+/* Só para leitor de tela. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .num-verde {
   color: var(--verde);
 }
@@ -363,11 +693,27 @@ table.tabela .num {
   --mat-form-field-container-height: 48px;
   --mat-form-field-container-vertical-padding: 10px;
   --mat-form-field-filled-label-display: block;
+  --mat-form-field-outlined-container-shape: var(--raio-campo);
+
+  /* Placeholder é exemplo ou referência, nunca valor: na cor de apoio (5,2:1
+     no claro, 6,6:1 no escuro), para o campo não parecer já preenchido. Vai
+     pelo token, e não por cima do ::placeholder, porque o Material esconde o
+     placeholder (opacidade 0) enquanto o rótulo está dentro do campo; mexer na
+     opacidade punha o exemplo embaixo do rótulo. O campo de número (app-campo)
+     pinta o seu de roxo quando é a referência de mercado. */
+  --mat-form-field-outlined-input-text-placeholder-color: var(--texto-suave);
+  --mat-form-field-filled-input-text-placeholder-color: var(--texto-suave);
 }
 
+/* A linha de apoio é texto de leitura, não rótulo: 13 px, como as notas. */
 .mat-mdc-form-field-subscript-wrapper {
-  font-size: var(--t-rotulo);
-  line-height: 1.35;
+  font-size: var(--t-apoio);
+  line-height: 1.4;
+}
+
+.mat-mdc-form-field-hint-wrapper,
+.mat-mdc-form-field-error-wrapper {
+  padding-top: 2px;
 }
 
 /* A dica some do fluxo quando está vazia, em vez de reservar uma linha. */
@@ -376,8 +722,9 @@ table.tabela .num {
   display: none;
 }
 
-.mat-mdc-form-field-hint {
-  font-size: var(--t-rotulo);
+.mat-mdc-form-field-hint,
+.mat-mdc-form-field-error {
+  font-size: var(--t-apoio);
 }
 
 /* ---------------------------------------------------------------------------
@@ -400,6 +747,46 @@ table.tabela .num {
 
 /* A caixa de seleção fica de fora: o Material já renderiza dentro dela um
    `.mat-mdc-checkbox-touch-target` de 48×48, mesmo o desenho tendo 40. */
+
+/* Ação que apaga ou desfaz: o mesmo botão, em vermelho. */
+.botao-perigo.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--vermelho);
+  --mat-button-filled-label-text-color: var(--superficie);
+}
+.botao-perigo.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-label-text-color: var(--vermelho);
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--vermelho) 50%, transparent);
+  --mat-button-outlined-state-layer-color: var(--vermelho);
+}
+
+/* ---------------------------------------------------------------------------
+   Diálogos — substituem prompt() e confirm() do navegador.
+
+   Mesmo raio e mesma superfície dos cartões; o texto de apoio em cor de
+   leitura, não em cinza, porque é o que a pessoa precisa ler antes de
+   decidir.
+--------------------------------------------------------------------------- */
+.mat-mdc-dialog-container {
+  --mat-dialog-container-shape: var(--raio);
+  --mat-dialog-container-color: var(--superficie);
+  --mat-dialog-subhead-color: var(--texto);
+  --mat-dialog-subhead-size: var(--t-secao);
+  --mat-dialog-subhead-weight: 650;
+  /* O título com o nome do projeto quebra em duas linhas no celular; com a
+     altura de linha do M3 (32 px) as linhas ficavam soltas. */
+  --mat-dialog-subhead-line-height: 1.35;
+  --mat-dialog-supporting-text-color: var(--texto);
+  --mat-dialog-supporting-text-size: var(--t-corpo);
+  --mat-dialog-supporting-text-line-height: 1.5;
+  --mat-dialog-headline-padding: var(--espaco-6) var(--espaco-6) var(--espaco-2);
+  --mat-dialog-content-padding: var(--espaco-3) var(--espaco-6) var(--espaco-2);
+  --mat-dialog-actions-padding: var(--espaco-2) var(--espaco-4) var(--espaco-4);
+}
+/* O M3 põe um espaçador de 40 px antes do título para alinhar a linha de
+   base; com o título em duas linhas ele só abre um buraco em cima. */
+.mat-mdc-dialog-container .mat-mdc-dialog-title::before {
+  display: none;
+}
 
 @media print {
   body {

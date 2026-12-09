@@ -3,98 +3,117 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { lerValorBR, pct } from '@construcao/calculo';
 
+import { Dialogos } from '../../../compartilhado/dialogo/dialogos';
 import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
 import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.service';
 
 @Component({
   selector: 'app-diario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DatePipe, MatIconModule, MatButtonModule],
+  imports: [
+    FormsModule,
+    DatePipe,
+    MatIconModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   template: `
     @let r = resultado();
     @if (r) {
       <div class="conteudo secao">
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>O que andou hoje</h2></div>
-          <p class="cartao__apoio">
-            Anote em um minuto, de pé no canteiro. Funciona sem sinal: o registro fica no aparelho
-            e sobe sozinho quando a internet voltar.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>O que andou hoje</h2></div>
+            <p class="cartao__apoio">
+              Anote em um minuto, de pé no canteiro. Funciona sem sinal: o registro fica no aparelho
+              e sobe sozinho quando a internet voltar.
+            </p>
+          </header>
 
           <form class="formulario" (ngSubmit)="registrar()">
-            <div class="linha">
-              <label class="campo">
-                <span>Data</span>
-                <input class="entrada" type="date" name="data" [(ngModel)]="data" required />
-              </label>
+            <div class="formulario__linha">
+              <mat-form-field class="data" floatLabel="always" hideRequiredMarker>
+                <mat-label>Data</mat-label>
+                <input matInput type="date" name="data" [(ngModel)]="data" required />
+              </mat-form-field>
 
-              <label class="campo">
-                <span>Etapa</span>
-                <select class="entrada entrada--larga" name="etapa" [(ngModel)]="etapaId">
-                  <option value="">Geral</option>
+              <mat-form-field class="etapa" floatLabel="always">
+                <mat-label>Etapa</mat-label>
+                <mat-select name="etapa" [(ngModel)]="etapaId">
+                  <mat-option value="">Geral</mat-option>
                   @for (e of r.etapas; track e.id) {
-                    <option [value]="e.id">{{ e.nome }}</option>
+                    <mat-option [value]="e.id">{{ e.nome }}</mat-option>
                   }
-                </select>
-              </label>
+                </mat-select>
+              </mat-form-field>
 
-              <label class="campo campo--estreito">
-                <span>Avanço da etapa</span>
+              <mat-form-field floatLabel="always">
+                <mat-label>Avanço da etapa</mat-label>
                 <input
-                  class="entrada"
+                  matInput
                   type="text"
-                  inputmode="numeric"
+                  inputmode="decimal"
                   name="avanco"
-                  placeholder="%"
+                  autocomplete="off"
+                  placeholder="—"
                   [(ngModel)]="avanco"
                 />
-              </label>
+                <span matTextSuffix>%</span>
+              </mat-form-field>
 
-              <label class="campo campo--estreito">
-                <span>Pessoas</span>
+              <mat-form-field floatLabel="always">
+                <mat-label>Pessoas na obra</mat-label>
                 <input
-                  class="entrada"
+                  matInput
                   type="text"
                   inputmode="numeric"
                   name="pessoas"
+                  autocomplete="off"
                   placeholder="0"
                   [(ngModel)]="pessoas"
                 />
-              </label>
+              </mat-form-field>
 
-              <label class="campo campo--estreito">
-                <span>Clima</span>
-                <select class="entrada" name="clima" [(ngModel)]="clima">
-                  <option value="bom">Bom</option>
-                  <option value="chuva">Chuva</option>
-                  <option value="parado">Obra parada</option>
-                </select>
-              </label>
+              <mat-form-field class="clima" floatLabel="always">
+                <mat-label>Clima</mat-label>
+                <mat-select name="clima" [(ngModel)]="clima">
+                  <mat-option value="bom">Bom</mat-option>
+                  <mat-option value="chuva">Chuva</mat-option>
+                  <mat-option value="parado">Obra parada</mat-option>
+                </mat-select>
+              </mat-form-field>
             </div>
 
-            <label class="campo">
-              <span>O que foi feito</span>
-              <textarea
-                class="entrada entrada--area"
-                name="descricao"
-                rows="2"
-                placeholder="Concretagem da laje do pavimento térreo, 12 m³."
-                [(ngModel)]="descricao"
-              ></textarea>
-            </label>
+            <div class="formulario__textos">
+              <mat-form-field floatLabel="always">
+                <mat-label>O que foi feito</mat-label>
+                <textarea
+                  matInput
+                  name="descricao"
+                  rows="3"
+                  placeholder="Ex.: Concretagem da laje do pavimento térreo, 12 m³."
+                  [(ngModel)]="descricao"
+                ></textarea>
+              </mat-form-field>
 
-            <label class="campo">
-              <span>Pendências e ocorrências</span>
-              <textarea
-                class="entrada entrada--area"
-                name="pendencias"
-                rows="2"
-                placeholder="Faltou vergalhão 10 mm. Combinar entrega com o fornecedor."
-                [(ngModel)]="pendencias"
-              ></textarea>
-            </label>
+              <mat-form-field floatLabel="always">
+                <mat-label>Pendências e ocorrências</mat-label>
+                <textarea
+                  matInput
+                  name="pendencias"
+                  rows="3"
+                  placeholder="Ex.: Faltou vergalhão 10 mm. Combinar entrega com o fornecedor."
+                  [(ngModel)]="pendencias"
+                ></textarea>
+              </mat-form-field>
+            </div>
 
             <div class="acoes">
               <button
@@ -106,7 +125,7 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
                 Registrar
               </button>
               @if (avanco.trim() && etapaId) {
-                <span class="dica-acao">
+                <span class="dica-acao" role="status">
                   O avanço informado também atualiza a etapa no orçamento.
                 </span>
               }
@@ -114,13 +133,16 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
           </form>
         </section>
 
-        <section class="cartao">
-          <div class="cartao__titulo">
-            <h2>Histórico</h2>
-            <span class="cartao__apoio">{{ diario.itens().length }} registros</span>
-          </div>
+        <section class="cartao bloco">
+          @let total = diario.itens().length;
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo">
+              <h2>Histórico</h2>
+              <span class="contagem">{{ total }} {{ total === 1 ? 'registro' : 'registros' }}</span>
+            </div>
+          </header>
 
-          @if (diario.itens().length === 0) {
+          @if (total === 0) {
             <p class="vazio">
               Nenhum registro ainda. O diário é o que te salva em discussão com empreiteiro e o
               que explica, meses depois, por que a obra atrasou.
@@ -151,8 +173,8 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
                     <p class="registro__descricao">{{ reg.registro.descricao }}</p>
                     @if (reg.registro.pendencias) {
                       <p class="registro__pendencia">
-                        <mat-icon>flag</mat-icon>
-                        {{ reg.registro.pendencias }}
+                        <mat-icon aria-hidden="true">flag</mat-icon>
+                        <span><span class="sr-only">Pendência: </span>{{ reg.registro.pendencias }}</span>
                       </p>
                     }
                   </div>
@@ -160,10 +182,10 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
                     <button
                       mat-icon-button
                       type="button"
-                      aria-label="Remover registro"
+                      [attr.aria-label]="'Remover o registro de ' + (reg.registro.data | date: 'dd/MM/yyyy')"
                       (click)="remover(reg.registro)"
                     >
-                      <mat-icon>close</mat-icon>
+                      <mat-icon>delete_outline</mat-icon>
                     </button>
                   }
                 </li>
@@ -175,73 +197,55 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
     }
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
-    }
+    /* Uma linha no desktop: data, etapa (o nome é longo), avanço, pessoas e
+       clima. No celular, data e etapa na linha toda e os outros três
+       dividindo as linhas de baixo. */
     .formulario {
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      gap: var(--espaco-4);
     }
-    .linha {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
+    .formulario__linha {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+      gap: var(--espaco-3);
+      align-items: start;
     }
-    .campo {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      flex: 1 1 150px;
-      min-width: 0;
+    .formulario__textos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--espaco-3);
+      align-items: start;
     }
-    .campo--estreito {
-      flex: 0 1 110px;
-    }
-    .campo span {
-      font-size: var(--t-rotulo);
-      font-weight: 650;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--texto-suave);
-    }
-    .entrada {
-      /* Alvo de toque: 24px era impossível de acertar com o polegar no
-         canteiro. 36px no desktop, 44px no celular — o mínimo confortável. */
-      min-height: 36px;
+    .formulario mat-form-field {
       width: 100%;
-      padding: 0.45rem 0.5rem;
-      border: 1px solid var(--borda);
-      border-radius: 8px;
-      background: var(--superficie);
-      color: var(--texto);
-      font: inherit;
-      font-size: var(--t-apoio);
     }
-    .entrada--area {
+    /* Três linhas para começar e cresce com o texto, onde o navegador sabe
+       (field-sizing); nos outros, a pessoa puxa o canto. */
+    textarea {
+      field-sizing: content;
+      min-height: 72px;
+      max-height: 240px;
       resize: vertical;
-      line-height: 1.45;
     }
-    .entrada:focus-visible {
-      outline: 2px solid var(--serie-0);
-      outline-offset: -1px;
+    /* O Material esconde o ícone de calendário do campo de data; sem ele,
+       no desktop, não há como abrir o calendário com o mouse. */
+    input[type='date']::-webkit-calendar-picker-indicator {
+      display: block;
+      cursor: pointer;
     }
     .acoes {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.6rem;
+      gap: var(--espaco-3);
     }
     .dica-acao {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
+      color: var(--texto-suave);
+    }
+    .contagem {
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
     }
     .historico {
@@ -253,70 +257,81 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
     }
     .registro {
       display: grid;
-      grid-template-columns: 52px 1fr auto;
-      gap: 0.7rem;
-      padding: 0.7rem 0;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      gap: var(--espaco-3);
+      padding: var(--espaco-3) 0;
       border-top: 1px solid var(--borda);
       align-items: start;
     }
     .registro:first-child {
       border-top: 0;
+      padding-top: 0;
     }
     .registro__data {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-top: 0.1rem;
+      padding-top: 2px;
     }
     .registro__data strong {
       font-size: var(--t-corpo);
       font-variant-numeric: tabular-nums;
     }
     .registro__data span {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
     }
     .registro__corpo {
       display: flex;
       flex-direction: column;
-      gap: 0.3rem;
+      gap: var(--espaco-2);
       min-width: 0;
     }
     .registro__topo {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.3rem;
+      gap: var(--espaco-1);
     }
     .registro__descricao {
-      font-size: var(--t-apoio);
+      margin: 0;
+      font-size: var(--t-corpo);
       line-height: 1.5;
       overflow-wrap: anywhere;
     }
     .registro__pendencia {
       display: flex;
       align-items: flex-start;
-      gap: 0.3rem;
+      gap: var(--espaco-2);
+      margin: 0;
       font-size: var(--t-apoio);
       color: var(--amarelo);
       line-height: 1.45;
     }
     .registro__pendencia mat-icon {
-      font-size: 0.95rem;
-      width: 0.95rem;
-      height: 0.95rem;
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
       flex: none;
-      margin-top: 0.12rem;
+      margin-top: 2px;
     }
     .vazio {
+      margin: 0;
       font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.5;
     }
 
-    @media (max-width: 680px) {
-      .entrada {
-        min-height: 44px;
-        font-size: var(--t-corpo);
+    @media (max-width: 860px) {
+      .formulario__linha {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .data,
+      .etapa,
+      .clima {
+        grid-column: 1 / -1;
+      }
+      .formulario__textos {
+        grid-template-columns: 1fr;
       }
     }
   `,
@@ -324,12 +339,13 @@ import { DiarioService, type RegistroDiario } from '../../../nucleo/subcolecoes.
 export class Diario {
   protected readonly diario = inject(DiarioService);
   private readonly servico = inject(ProjetoAtivoService);
+  private readonly dialogos = inject(Dialogos);
 
   protected readonly pct = pct;
   protected readonly resultado = this.servico.resultado;
   protected readonly podeEditar = this.servico.podeEditar;
 
-  protected data = new Date().toISOString().slice(0, 10);
+  protected data = hojeLocal();
   protected etapaId = '';
   protected avanco = '';
   protected pessoas = '';
@@ -376,7 +392,23 @@ export class Diario {
   }
 
   protected async remover(registro: RegistroDiario): Promise<void> {
-    if (!confirm('Remover este registro do diário?')) return;
+    const confirmado = await this.dialogos.confirmar({
+      titulo: 'Remover este registro?',
+      mensagem: `O registro de ${registro.data.split('-').reverse().join('/')} sai do diário. Isso não dá para desfazer.`,
+      confirmar: 'Remover',
+      destrutiva: true,
+    });
+    if (!confirmado) return;
     await this.diario.remover(registro.id);
   }
+}
+
+/**
+ * A data de hoje no fuso do aparelho. `toISOString()` dá a data em UTC: no
+ * Brasil, depois das 21h, o diário já abria com o dia seguinte.
+ */
+function hojeLocal(): string {
+  const d = new Date();
+  const dois = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }

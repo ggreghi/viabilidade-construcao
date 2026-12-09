@@ -82,12 +82,14 @@ const ESQUECIDOS: CustoEsquecido[] = [
   imports: [RouterLink, MatIconModule, MatExpansionModule],
   template: `
     <div class="conteudo secao guia">
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>Os 10 custos que quase todo iniciante esquece</h2></div>
-        <p class="cartao__apoio">
-          Todos já estão no seu projeto, pré-preenchidos pela referência de mercado. Esta lista é
-          para você saber o que são e por que importam.
-        </p>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>Os 10 custos que quase todo iniciante esquece</h2></div>
+          <p class="cartao__apoio">
+            Todos já estão no seu projeto, pré-preenchidos pela referência de mercado. Esta lista é
+            para você saber o que são e por que importam.
+          </p>
+        </header>
 
         <mat-accordion multi="false">
           @for (c of esquecidos; track c.nome; let i = $index) {
@@ -100,22 +102,24 @@ const ESQUECIDOS: CustoEsquecido[] = [
               </mat-expansion-panel-header>
               <p class="texto">{{ c.porque }}</p>
               <p class="onde">
-                <mat-icon>my_location</mat-icon>
-                No app: {{ c.onde }}
+                <mat-icon aria-hidden="true">my_location</mat-icon>
+                <span>No app: {{ c.onde }}</span>
               </p>
             </mat-expansion-panel>
           }
         </mat-accordion>
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo">
-          <h2>Como descobrir o preço de venda do seu bairro em 15 minutos</h2>
-        </div>
-        <p class="cartao__apoio">
-          É o número que mais mexe no resultado e o único que o app não consegue estimar bem por
-          você — preço muda de rua para rua.
-        </p>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo">
+            <h2>Como descobrir o preço de venda do seu bairro em 15 minutos</h2>
+          </div>
+          <p class="cartao__apoio">
+            É o número que mais mexe no resultado e o único que o app não consegue estimar bem por
+            você — preço muda de rua para rua.
+          </p>
+        </header>
         <ol class="passos">
           <li>
             Procure, em portais de imóveis, casas <strong>à venda</strong> no seu bairro, com área
@@ -150,17 +154,19 @@ const ESQUECIDOS: CustoEsquecido[] = [
         </p>
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>A ordem certa de fazer as coisas</h2></div>
-        <p class="cartao__apoio">
-          Fazer na ordem errada custa dinheiro: o erro clássico é comprar o terreno antes de saber
-          se a conta fecha.
-        </p>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>A ordem certa de fazer as coisas</h2></div>
+          <p class="cartao__apoio">
+            Fazer na ordem errada custa dinheiro: o erro clássico é comprar o terreno antes de
+            saber se a conta fecha.
+          </p>
+        </header>
         <ol class="linha-do-tempo">
           @for (etapa of cronologia; track etapa.titulo) {
             <li>
               <div class="marcador">
-                <mat-icon>{{ etapa.icone }}</mat-icon>
+                <mat-icon aria-hidden="true">{{ etapa.icone }}</mat-icon>
               </div>
               <div>
                 <strong>{{ etapa.titulo }}</strong>
@@ -171,8 +177,10 @@ const ESQUECIDOS: CustoEsquecido[] = [
         </ol>
       </section>
 
-      <section class="cartao">
-        <div class="cartao__titulo"><h2>O que cada indicador quer dizer</h2></div>
+      <section class="cartao bloco">
+        <header class="bloco__cabecalho">
+          <div class="cartao__titulo"><h2>O que cada indicador quer dizer</h2></div>
+        </header>
         <dl class="glossario">
           @for (g of glossario; track g.termo) {
             <div>
@@ -196,16 +204,31 @@ const ESQUECIDOS: CustoEsquecido[] = [
     .guia {
       max-width: 880px;
     }
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
+    /* Lista de painéis sem sombra dentro do cartão: uma moldura só, com
+       divisórias. O cabeçalho cresce com o título (no celular, nomes de duas
+       linhas ficavam espremidos nos 48 px fixos). */
+    mat-accordion {
+      display: block;
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-aviso);
+      overflow: hidden;
+      --mat-expansion-container-background-color: transparent;
     }
-    .cartao__titulo h2 {
-      font-size: 1rem;
+    mat-expansion-panel.mat-expansion-panel {
+      box-shadow: none;
+      border-radius: 0;
     }
-    .cartao__apoio {
-      margin-bottom: 0;
+    mat-expansion-panel.mat-expansion-panel + mat-expansion-panel {
+      border-top: 1px solid var(--borda);
+    }
+    mat-expansion-panel-header.mat-expansion-panel-header {
+      height: auto;
+      min-height: 48px;
+      padding: var(--espaco-3) var(--espaco-4);
+    }
+    mat-panel-title {
+      align-items: center;
+      line-height: 1.35;
     }
     .numero {
       display: inline-grid;
@@ -227,16 +250,18 @@ const ESQUECIDOS: CustoEsquecido[] = [
     }
     .onde {
       display: flex;
-      align-items: center;
-      gap: 0.3rem;
-      font-size: var(--t-rotulo);
+      align-items: flex-start;
+      gap: var(--espaco-2);
+      font-size: var(--t-apoio);
       color: var(--serie-0);
-      margin-top: 0.5rem;
+      margin-top: var(--espaco-2);
     }
     .onde mat-icon {
-      font-size: 0.95rem;
-      width: 0.95rem;
-      height: 0.95rem;
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      flex: none;
+      margin-top: 1px;
     }
     .passos {
       margin: 0;
@@ -292,27 +317,44 @@ const ESQUECIDOS: CustoEsquecido[] = [
     .linha-do-tempo strong {
       font-size: var(--t-corpo);
     }
+    /* Termo à esquerda e explicação à direita no desktop, para correr o
+       olho pelos termos; empilhados no celular. */
     .glossario {
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+    }
+    .glossario > div {
+      display: grid;
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: var(--espaco-1) var(--espaco-4);
+      padding: var(--espaco-3) 0;
+      border-top: 1px solid var(--borda);
+    }
+    .glossario > div:first-child {
+      border-top: 0;
+      padding-top: 0;
     }
     .glossario dt {
-      font-size: var(--t-apoio);
+      font-size: var(--t-corpo);
       font-weight: 650;
     }
     .glossario dd {
-      margin: 0.1rem 0 0;
+      margin: 0;
       font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.5;
     }
+    @media (max-width: 600px) {
+      .glossario > div {
+        grid-template-columns: 1fr;
+      }
+    }
     .rodape-aviso {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.55;
-      padding: 0.8rem 0.2rem;
+      padding: var(--espaco-3) var(--espaco-1);
     }
   `,
 })

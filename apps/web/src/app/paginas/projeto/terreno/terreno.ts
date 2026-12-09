@@ -16,145 +16,181 @@ import { ReferenciasService } from '../../../nucleo/referencias.service';
     @let r = resultado();
     @if (p && r) {
       <div class="conteudo secao">
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Compra do terreno</h2></div>
-          <p class="cartao__apoio">
-            O preço pedido é só o começo: ITBI, cartório e registro somam de 3% a 4,5% em cima, e
-            entram na conta da viabilidade do mesmo jeito.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Compra do terreno</h2></div>
+            <p class="cartao__apoio">
+              O preço pedido é só o começo: ITBI, cartório e registro somam de 3% a 4,5% em cima,
+              e entram na conta da viabilidade do mesmo jeito.
+            </p>
+          </header>
 
-          <mat-checkbox
-            [checked]="p.terrenoProcurando"
-            [disabled]="!podeEditar()"
-            (change)="alternarProcurando()"
-          >
-            Ainda estou procurando terreno — calcule o máximo que eu posso pagar
-          </mat-checkbox>
+          <div class="modo">
+            <mat-checkbox
+              [checked]="p.terrenoProcurando"
+              [disabled]="!podeEditar()"
+              (change)="alternarProcurando()"
+            >
+              Ainda estou procurando terreno — calcule o máximo que eu posso pagar
+            </mat-checkbox>
 
-          @if (p.terrenoProcurando) {
-            <div class="teto">
-              <span class="teto__rotulo">Máximo a pagar por este terreno</span>
-              <strong>{{ dinheiro(r.tetoDoTerreno) }}</strong>
-              <span class="teto__nota">
-                @if (r.tetoDoTerreno === 0) {
-                  Com {{ dinheiro(r.precoVendaPorM2) }} por m² de venda, nem terreno de graça
-                  entrega a margem de {{ pct(r.margemDesejada) }}. Reveja o preço de venda do
-                  bairro ou o padrão de acabamento.
-                } @else {
-                  Avaliação pelo método residual: partindo de
-                  {{ dinheiro(r.precoVenda) }} de venda e {{ pct(r.margemDesejada) }} de margem,
-                  é o que sobra para o terreno depois de obra, legalização, indiretos,
-                  contingência, corretagem e imposto — já descontando ITBI e cartório.
-                }
-              </span>
-            </div>
-          }
-
-          <div class="grade-campos">
-            <app-campo
-              rotulo="Preço do terreno"
-              [valor]="p.terreno.preco"
-              [referencia]="p.terrenoProcurando ? (r.tetoDoTerreno ?? 0) : 0"
-              dica="O valor pedido pelo vendedor."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.preco = $event))"
-            />
-            <app-campo
-              rotulo="Área do terreno"
-              tipo="area"
-              sufixo="m²"
-              [valor]="p.areaTerreno"
-              [referencia]="250"
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.areaTerreno = $event))"
-            />
-            <app-campo
-              rotulo="ITBI"
-              tipo="percentual"
-              sufixo="%"
-              [valor]="p.terreno.pctItbi"
-              [referencia]="referencias().pctItbi"
-              dica="Imposto da prefeitura na transferência. Varia por município: confirme o seu."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.pctItbi = $event))"
-            />
-            <app-campo
-              rotulo="Escritura e registro"
-              tipo="percentual"
-              sufixo="%"
-              [valor]="p.terreno.pctRegistro"
-              [referencia]="referencias().pctRegistro"
-              dica="Cartório de notas e registro de imóveis."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.pctRegistro = $event))"
-            />
-            <app-campo
-              rotulo="Corretagem na compra"
-              tipo="percentual"
-              sufixo="%"
-              [valor]="p.terreno.pctCorretagemCompra"
-              [referencia]="referencias().pctCorretagemCompra"
-              dica="Normalmente quem paga é o vendedor. Preencha só se for seu caso."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.pctCorretagemCompra = $event))"
-            />
-            <app-campo
-              rotulo="Certidões e advogado"
-              [valor]="p.terreno.certidoes"
-              [referencia]="1500"
-              dica="Due diligence do terreno. Economizar aqui é como comprar carro sem olhar o motor."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.certidoes = $event))"
-            />
-            <app-campo
-              rotulo="Demolição e limpeza"
-              [valor]="p.terreno.demolicaoLimpeza"
-              [referencia]="0"
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.demolicaoLimpeza = $event))"
-            />
-            <app-campo
-              rotulo="Terraplanagem e arrimo"
-              [valor]="p.terreno.terraplanagem"
-              [referencia]="0"
-              dica="Terreno em declive pode custar mais em arrimo do que o desconto no preço."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.terraplanagem = $event))"
-            />
-            <app-campo
-              rotulo="Sondagem do solo (SPT)"
-              [valor]="p.terreno.sondagem"
-              [referencia]="2800"
-              dica="Define o tipo de fundação. Sem ela, você orça fundação no escuro."
-              [desabilitado]="!podeEditar()"
-              (alterado)="alterar((x) => (x.terreno.sondagem = $event))"
-            />
+            @if (p.terrenoProcurando) {
+              <div class="teto">
+                <span class="teto__rotulo">Máximo a pagar por este terreno</span>
+                <strong class="teto__valor">{{ dinheiro(r.tetoDoTerreno) }}</strong>
+                <p class="teto__nota">
+                  @if (r.tetoDoTerreno === 0) {
+                    Com {{ dinheiro(r.precoVendaPorM2) }} por m² de venda, nem terreno de graça
+                    entrega a margem de {{ pct(r.margemDesejada) }}. Reveja o preço de venda do
+                    bairro ou o padrão de acabamento.
+                  } @else {
+                    Avaliação pelo método residual: partindo de
+                    {{ dinheiro(r.precoVenda) }} de venda e {{ pct(r.margemDesejada) }} de margem,
+                    é o que sobra para o terreno depois de obra, legalização, indiretos,
+                    contingência, corretagem e imposto — já descontando ITBI e cartório.
+                  }
+                </p>
+              </div>
+            }
           </div>
 
-          <div class="rolagem total">
-            <table class="tabela">
-              <tbody>
-                @for (l of linhas(); track l.rotulo) {
-                  <tr>
-                    <td>{{ l.rotulo }}</td>
-                    <td class="num">{{ dinheiro(l.valor) }}</td>
-                  </tr>
-                }
-                <tr class="total__linha">
-                  <td><strong>Custo total de aquisição</strong></td>
-                  <td class="num"><strong>{{ dinheiro(r.custoTerreno) }}</strong></td>
-                </tr>
-              </tbody>
-            </table>
+          <fieldset class="grupo">
+            <legend class="grupo__titulo">Preço e tamanho</legend>
+            <div class="grade-campos">
+              <app-campo
+                rotulo="Preço do terreno"
+                [valor]="p.terreno.preco"
+                [referencia]="p.terrenoProcurando ? (r.tetoDoTerreno ?? 0) : 0"
+                [nomeReferencia]="
+                  p.terrenoProcurando ? 'Máximo que você pode pagar' : 'Referência de mercado'
+                "
+                dica="O valor pedido pelo vendedor."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.preco = $event))"
+              />
+              <app-campo
+                rotulo="Área do terreno"
+                tipo="area"
+                sufixo="m²"
+                [valor]="p.areaTerreno"
+                [referencia]="250"
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.areaTerreno = $event))"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="grupo">
+            <legend class="grupo__titulo">
+              Impostos e cartório <span class="grupo__nota">sobre o preço</span>
+            </legend>
+            <div class="grade-campos">
+              <app-campo
+                rotulo="ITBI"
+                tipo="percentual"
+                sufixo="%"
+                [valor]="p.terreno.pctItbi"
+                [referencia]="referencias().pctItbi"
+                dica="Imposto da prefeitura na transferência. Varia por município: confirme o seu."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.pctItbi = $event))"
+              />
+              <app-campo
+                rotulo="Escritura e registro"
+                tipo="percentual"
+                sufixo="%"
+                [valor]="p.terreno.pctRegistro"
+                [referencia]="referencias().pctRegistro"
+                dica="Cartório de notas e registro de imóveis."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.pctRegistro = $event))"
+              />
+              <app-campo
+                rotulo="Corretagem na compra"
+                tipo="percentual"
+                sufixo="%"
+                [valor]="p.terreno.pctCorretagemCompra"
+                [referencia]="referencias().pctCorretagemCompra"
+                dica="Normalmente quem paga é o vendedor. Preencha só se for seu caso."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.pctCorretagemCompra = $event))"
+              />
+            </div>
+          </fieldset>
+
+          <fieldset class="grupo">
+            <legend class="grupo__titulo">Antes da obra</legend>
+            <div class="grade-campos">
+              <app-campo
+                rotulo="Certidões e advogado"
+                [valor]="p.terreno.certidoes"
+                [referencia]="1500"
+                dica="Due diligence do terreno. Economizar aqui é como comprar carro sem olhar o motor."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.certidoes = $event))"
+              />
+              <app-campo
+                rotulo="Demolição e limpeza"
+                [valor]="p.terreno.demolicaoLimpeza"
+                [referencia]="0"
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.demolicaoLimpeza = $event))"
+              />
+              <app-campo
+                rotulo="Terraplanagem e arrimo"
+                [valor]="p.terreno.terraplanagem"
+                [referencia]="0"
+                dica="Terreno em declive pode custar mais em arrimo do que o desconto no preço."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.terraplanagem = $event))"
+              />
+              <app-campo
+                rotulo="Sondagem do solo (SPT)"
+                [valor]="p.terreno.sondagem"
+                [referencia]="2800"
+                dica="Define o tipo de fundação. Sem ela, você orça fundação no escuro."
+                [desabilitado]="!podeEditar()"
+                (alterado)="alterar((x) => (x.terreno.sondagem = $event))"
+              />
+            </div>
+          </fieldset>
+
+          <div class="aquisicao">
+            <h3 class="grupo__titulo">Custo de aquisição</h3>
+            @if (linhas().length) {
+              <div class="rolagem">
+                <table class="tabela">
+                  <tbody>
+                    @for (l of linhas(); track l.rotulo) {
+                      <tr>
+                        <td>{{ l.rotulo }}</td>
+                        <td class="num">{{ dinheiro(l.valor) }}</td>
+                      </tr>
+                    }
+                    <tr class="aquisicao__total">
+                      <td><strong>Custo total de aquisição</strong></td>
+                      <td class="num"><strong>{{ dinheiro(r.custoTerreno) }}</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="aquisicao__vazio">
+                Ainda sem preço. Quando você digitar o preço do terreno, ITBI, cartório e os
+                outros custos aparecem aqui, somados.
+              </p>
+            }
           </div>
         </section>
 
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Zoneamento</h2></div>
-          <p class="cartao__apoio">
-            Guarde aqui o que a prefeitura permite neste lote. Se o coeficiente não comportar a
-            área que você quer construir, nada mais da conta importa.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Zoneamento</h2></div>
+            <p class="cartao__apoio">
+              Guarde aqui o que a prefeitura permite neste lote. Se o coeficiente não comportar a
+              área que você quer construir, nada mais da conta importa.
+            </p>
+          </header>
           <div class="grade-campos">
             <app-campo
               rotulo="Taxa de ocupação"
@@ -201,52 +237,60 @@ import { ReferenciasService } from '../../../nucleo/referencias.service';
     }
   `,
   styles: `
-    .cartao {
+    .modo {
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
+      gap: var(--espaco-3);
     }
     .teto {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
-      padding: 0.8rem 0.9rem;
-      border-radius: 10px;
+      gap: var(--espaco-1);
+      padding: var(--espaco-3) var(--espaco-4);
+      border-radius: var(--raio-aviso);
       border: 1px solid color-mix(in srgb, var(--serie-0) 45%, transparent);
       background: color-mix(in srgb, var(--serie-0) 8%, var(--superficie));
     }
+    /* Texto em --texto: o cinza suave perde contraste no fundo azulado. */
     .teto__rotulo {
-      font-size: var(--t-rotulo);
-      font-weight: 650;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--texto-suave);
+      font-size: var(--t-apoio);
+      font-weight: 600;
+      color: var(--texto);
     }
-    .teto strong {
-      font-size: 1.6rem;
+    .teto__valor {
+      font-size: var(--t-numero);
       font-weight: 650;
+      line-height: 1.2;
       color: var(--serie-0);
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
     }
     .teto__nota {
-      font-size: var(--t-rotulo);
-      color: var(--texto-suave);
-      line-height: 1.45;
+      font-size: var(--t-apoio);
+      color: var(--texto);
+      line-height: 1.5;
+      max-width: 70ch;
     }
-    .total table.tabela {
-      min-width: 320px;
+
+    /* Duas colunas não precisam da largura toda: o olho perde a linha. */
+    .aquisicao .rolagem {
+      max-width: 520px;
     }
-    .total__linha td {
+    .aquisicao table.tabela {
+      min-width: 300px;
+    }
+    .aquisicao__total td {
       border-bottom: 0;
       border-top: 2px solid var(--borda-forte);
-      padding-top: 0.5rem;
+      padding-top: var(--espaco-2);
+    }
+    .aquisicao__vazio {
+      max-width: 520px;
+      padding: var(--espaco-3) var(--espaco-4);
+      border: 1px dashed var(--borda-forte);
+      border-radius: var(--raio-aviso);
+      font-size: var(--t-apoio);
+      color: var(--texto-suave);
     }
   `,
 })

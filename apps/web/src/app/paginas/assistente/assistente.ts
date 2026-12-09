@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,9 +18,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatRadioModule } from '@angular/material/radio';
 import {
   calcular,
   dinheiro,
+  metrosQuadrados,
   novoProjeto,
   pct,
   type ModeloMaoObra,
@@ -26,11 +37,17 @@ import { ReferenciasService } from '../../nucleo/referencias.service';
 
 const TOTAL_PASSOS = 5;
 
+/** O modelo de execução muda o custo de verdade: cada opção diz o que é. */
+const MODELOS: readonly { valor: ModeloMaoObra; titulo: string; descricao: string }[] = [
+  { valor: 'empreitada', titulo: 'Empreitada global', descricao: 'Um empreiteiro por valor fechado' },
+  { valor: 'direta', titulo: 'Administração direta', descricao: 'Eu contrato e pago a equipe' },
+  { valor: 'mista', titulo: 'Mista', descricao: 'Parte empreitada, parte minha' },
+];
+
 @Component({
   selector: 'app-assistente',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    FormsModule,
     Campo,
     MatButtonModule,
     MatIconModule,
@@ -40,6 +57,7 @@ const TOTAL_PASSOS = 5;
     MatButtonToggleModule,
     MatProgressBarModule,
     MatCheckboxModule,
+    MatRadioModule,
   ],
   template: `
     <div class="conteudo assistente">
@@ -58,38 +76,55 @@ const TOTAL_PASSOS = 5;
       </header>
 
       <div class="colunas">
-        <section class="cartao painel">
+        <section class="cartao bloco painel" aria-labelledby="assistente-pergunta">
           @switch (passo()) {
             @case (1) {
-              <h2>Onde é o terreno?</h2>
-              <p class="cartao__apoio">
-                Se você ainda está procurando, marque a opção abaixo: o app calcula o
-                <strong>máximo que você pode pagar</strong> pelo terreno em vez de pedir o preço.
-              </p>
+              <header class="bloco__cabecalho">
+                <div class="cartao__titulo">
+                  <h2 #pergunta id="assistente-pergunta" tabindex="-1">Onde é o terreno?</h2>
+                </div>
+                <p class="cartao__apoio">
+                  Se você ainda está procurando, marque a opção abaixo: o app calcula o
+                  <strong>máximo que você pode pagar</strong> pelo terreno em vez de pedir o preço.
+                </p>
+              </header>
 
               <mat-checkbox [checked]="rascunho().terrenoProcurando" (change)="alternarProcurando()">
                 Ainda estou procurando terreno
               </mat-checkbox>
 
               <div class="grade-campos">
-                <mat-form-field>
+                <mat-form-field floatLabel="always">
                   <mat-label>Apelido do projeto</mat-label>
                   <input
                     matInput
+                    name="apelido"
+                    autocomplete="off"
+                    placeholder="Ex.: Casa 120 m² — Centro"
                     [value]="rascunho().apelido"
                     (input)="definirTexto('apelido', $event)"
-                    placeholder="Casa 120 m² — Jardim das Acácias"
+                  />
+                  <mat-hint>Em branco, o app dá um nome</mat-hint>
+                </mat-form-field>
+
+                <mat-form-field floatLabel="always">
+                  <mat-label>Bairro</mat-label>
+                  <input
+                    matInput
+                    name="bairro"
+                    [value]="rascunho().bairro"
+                    (input)="definirTexto('bairro', $event)"
                   />
                 </mat-form-field>
 
-                <mat-form-field>
-                  <mat-label>Bairro</mat-label>
-                  <input matInput [value]="rascunho().bairro" (input)="definirTexto('bairro', $event)" />
-                </mat-form-field>
-
-                <mat-form-field>
+                <mat-form-field floatLabel="always">
                   <mat-label>Cidade</mat-label>
-                  <input matInput [value]="rascunho().cidade" (input)="definirTexto('cidade', $event)" />
+                  <input
+                    matInput
+                    name="cidade"
+                    [value]="rascunho().cidade"
+                    (input)="definirTexto('cidade', $event)"
+                  />
                 </mat-form-field>
 
                 <app-campo
@@ -114,11 +149,15 @@ const TOTAL_PASSOS = 5;
             }
 
             @case (2) {
-              <h2>O que você vai construir?</h2>
-              <p class="cartao__apoio">
-                Com a área e o padrão o app já monta o orçamento inteiro, distribuído nas 15
-                etapas da obra.
-              </p>
+              <header class="bloco__cabecalho">
+                <div class="cartao__titulo">
+                  <h2 #pergunta id="assistente-pergunta" tabindex="-1">O que você vai construir?</h2>
+                </div>
+                <p class="cartao__apoio">
+                  Com a área e o padrão o app já monta o orçamento inteiro, distribuído nas 15
+                  etapas da obra.
+                </p>
+              </header>
 
               <div class="grade-campos">
                 <app-campo
@@ -153,9 +192,10 @@ const TOTAL_PASSOS = 5;
                 />
               </div>
 
-              <fieldset class="escolha">
-                <legend>Padrão de acabamento</legend>
+              <fieldset class="grupo">
+                <legend class="grupo__titulo">Padrão de acabamento</legend>
                 <mat-button-toggle-group
+                  class="segmentos"
                   [value]="rascunho().padrao"
                   (change)="definirPadrao($event.value)"
                   aria-label="Padrão de acabamento"
@@ -164,7 +204,7 @@ const TOTAL_PASSOS = 5;
                   <mat-button-toggle value="normal">Normal</mat-button-toggle>
                   <mat-button-toggle value="alto">Alto</mat-button-toggle>
                 </mat-button-toggle-group>
-                <p class="escolha__apoio">
+                <p class="nota">
                   Referência de obra para o padrão escolhido:
                   <strong>{{ dinheiro(custoM2Padrao()) }} por m²</strong>, material e mão de obra
                   juntos. Dá para ajustar no orçamento depois.
@@ -173,30 +213,33 @@ const TOTAL_PASSOS = 5;
             }
 
             @case (3) {
-              <h2>Como você vai executar a obra?</h2>
-              <p class="cartao__apoio">
-                Isso muda o custo total de verdade. Em administração direta, lembre que sobre o
-                salário ainda incidem os encargos — quase o dobro da folha.
-              </p>
+              <header class="bloco__cabecalho">
+                <div class="cartao__titulo">
+                  <h2 #pergunta id="assistente-pergunta" tabindex="-1">
+                    Como você vai executar a obra?
+                  </h2>
+                </div>
+                <p class="cartao__apoio">
+                  Isso muda o custo total de verdade. Em administração direta, lembre que sobre o
+                  salário ainda incidem os encargos — quase o dobro da folha.
+                </p>
+              </header>
 
-              <fieldset class="escolha">
-                <legend>Modelo de execução</legend>
-                <mat-button-toggle-group
+              <fieldset class="grupo">
+                <legend class="grupo__titulo">Modelo de execução</legend>
+                <mat-radio-group
+                  class="opcoes"
                   [value]="rascunho().maoObra.modelo"
                   (change)="definirModelo($event.value)"
                   aria-label="Modelo de execução"
-                  class="vertical"
                 >
-                  <mat-button-toggle value="empreitada">
-                    Empreitada global — um empreiteiro por valor fechado
-                  </mat-button-toggle>
-                  <mat-button-toggle value="direta">
-                    Administração direta — eu contrato e pago a equipe
-                  </mat-button-toggle>
-                  <mat-button-toggle value="mista">
-                    Mista — parte empreitada, parte minha
-                  </mat-button-toggle>
-                </mat-button-toggle-group>
+                  @for (m of modelos; track m.valor) {
+                    <mat-radio-button class="opcao" [value]="m.valor">
+                      <span class="opcao__titulo">{{ m.titulo }}</span>
+                      <span class="opcao__descricao">{{ m.descricao }}</span>
+                    </mat-radio-button>
+                  }
+                </mat-radio-group>
               </fieldset>
 
               @if (rascunho().maoObra.modelo !== 'direta') {
@@ -213,11 +256,15 @@ const TOTAL_PASSOS = 5;
             }
 
             @case (4) {
-              <h2>Dinheiro e prazo</h2>
-              <p class="cartao__apoio">
-                O app usa isso para calcular o retorno anualizado e avisar se o seu capital não
-                cobre o pico da obra.
-              </p>
+              <header class="bloco__cabecalho">
+                <div class="cartao__titulo">
+                  <h2 #pergunta id="assistente-pergunta" tabindex="-1">Dinheiro e prazo</h2>
+                </div>
+                <p class="cartao__apoio">
+                  O app usa isso para calcular o retorno anualizado e avisar se o seu capital não
+                  cobre o pico da obra.
+                </p>
+              </header>
 
               <div class="grade-campos">
                 <app-campo
@@ -265,11 +312,17 @@ const TOTAL_PASSOS = 5;
             }
 
             @case (5) {
-              <h2>Por quanto se vende no bairro?</h2>
-              <p class="cartao__apoio">
-                É o número mais importante da conta toda, e o único que o app não consegue
-                estimar bem por você — preço varia de rua para rua.
-              </p>
+              <header class="bloco__cabecalho">
+                <div class="cartao__titulo">
+                  <h2 #pergunta id="assistente-pergunta" tabindex="-1">
+                    Por quanto se vende no bairro?
+                  </h2>
+                </div>
+                <p class="cartao__apoio">
+                  É o número mais importante da conta toda, e o único que o app não consegue
+                  estimar bem por você — preço varia de rua para rua.
+                </p>
+              </header>
 
               <details class="como-descobrir">
                 <summary>Como descobrir isso em 15 minutos</summary>
@@ -301,9 +354,13 @@ const TOTAL_PASSOS = 5;
                 />
               </div>
 
-              <fieldset class="escolha">
-                <legend>Como você vai vender</legend>
-                <mat-form-field>
+              <fieldset class="grupo" aria-describedby="regime-nota">
+                <legend class="grupo__titulo">Como você vai vender</legend>
+                <p class="nota nota--antes" id="regime-nota">
+                  Não sabe? Deixe em pessoa física. O app compara os três depois, e a diferença
+                  costuma ser grande — vale confirmar com um contador.
+                </p>
+                <mat-form-field class="regime">
                   <mat-label>Regime tributário</mat-label>
                   <mat-select
                     [value]="rascunho().venda.regime"
@@ -313,10 +370,6 @@ const TOTAL_PASSOS = 5;
                     <mat-option value="presumido">Empresa — Lucro Presumido</mat-option>
                     <mat-option value="ret">Empresa — RET / patrimônio de afetação</mat-option>
                   </mat-select>
-                  <mat-hint>
-                    Não sabe? Deixe em pessoa física. O app compara os três depois, e a diferença
-                    costuma ser grande — vale confirmar com um contador.
-                  </mat-hint>
                 </mat-form-field>
               </fieldset>
             }
@@ -324,8 +377,12 @@ const TOTAL_PASSOS = 5;
         </section>
 
         <!-- Prévia ao vivo: o resultado aparece antes de terminar o cadastro -->
-        <aside class="cartao previa" [attr.data-semaforo]="resultado().semaforo">
-          <span class="previa__titulo">Como está ficando</span>
+        <aside
+          class="cartao previa"
+          aria-labelledby="previa-titulo"
+          [attr.data-semaforo]="resultado().semaforo"
+        >
+          <h2 class="previa__titulo" id="previa-titulo">Como está ficando</h2>
           <strong class="previa__semaforo">{{ rotuloSemaforo() }}</strong>
           <p class="previa__veredito">{{ resultado().veredito }}</p>
 
@@ -359,26 +416,26 @@ const TOTAL_PASSOS = 5;
             {{ pct(resultado().pctEstimado) }} desta conta ainda é referência de mercado.
           </p>
         </aside>
-      </div>
 
-      <footer class="navegacao">
-        <button mat-button type="button" [disabled]="passo() === 1" (click)="voltar()">
-          <mat-icon>arrow_back</mat-icon>
-          Voltar
-        </button>
-        <span class="espaco"></span>
-        @if (passo() < TOTAL_PASSOS) {
-          <button mat-flat-button type="button" (click)="avancar()">
-            Continuar
-            <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        <footer class="navegacao">
+          <button mat-button type="button" [disabled]="passo() === 1" (click)="voltar()">
+            <mat-icon>arrow_back</mat-icon>
+            Voltar
           </button>
-        } @else {
-          <button mat-flat-button type="button" [disabled]="salvando()" (click)="concluir()">
-            <mat-icon>check</mat-icon>
-            Criar projeto
-          </button>
-        }
-      </footer>
+          <span class="espaco"></span>
+          @if (passo() < TOTAL_PASSOS) {
+            <button mat-flat-button type="button" (click)="avancar()">
+              Continuar
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </button>
+          } @else {
+            <button mat-flat-button type="button" [disabled]="salvando()" (click)="concluir()">
+              <mat-icon>check</mat-icon>
+              Criar projeto
+            </button>
+          }
+        </footer>
+      </div>
 
       @if (erro()) {
         <p class="aviso aviso--erro" role="alert">
@@ -398,84 +455,108 @@ const TOTAL_PASSOS = 5;
     .apoio {
       font-size: var(--t-apoio);
       color: var(--texto-suave);
-      margin: 0.2rem 0 0.9rem;
+      margin: var(--espaco-1) 0 var(--espaco-4);
     }
     .apoio strong {
       color: var(--texto);
     }
     .contador {
       display: block;
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
-      margin-top: 0.35rem;
+      margin-top: var(--espaco-2);
     }
+
+    /* Desktop: pergunta e botões à esquerda, prévia fixa à direita. No
+       celular a ordem é pergunta, prévia e botões: quem preenche vê o efeito
+       logo abaixo e avança em seguida, sem a prévia empurrar a pergunta para
+       fora da primeira tela. */
     .colunas {
       display: grid;
       grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-      gap: 0.9rem;
-      margin-top: 1rem;
+      grid-template-areas:
+        'painel previa'
+        'navegacao previa';
+      grid-template-rows: auto 1fr;
+      gap: var(--espaco-4);
+      margin-top: var(--espaco-4);
       align-items: start;
     }
     .painel {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
+      grid-area: painel;
     }
     .painel h2 {
       font-size: var(--t-secao);
+      /* A pergunta recebe o foco ao trocar de passo; a barra do app não a cobre. */
+      scroll-margin-top: 88px;
     }
-    .escolha {
-      border: 0;
-      margin: 0.4rem 0 0;
-      padding: 0;
+    .painel h2:focus {
+      outline: none;
+    }
+    .nota {
+      margin: var(--espaco-2) 0 0;
+      font-size: var(--t-apoio);
+      line-height: 1.45;
+      color: var(--texto-suave);
+      max-width: 60ch;
+    }
+    /* Orientação que vem antes do controle: separa dele como o título. */
+    .nota--antes {
+      margin: 0 0 var(--espaco-3);
+    }
+    .nota strong {
+      color: var(--texto);
+      font-weight: 600;
+    }
+
+    /* Padrão: três segmentos do mesmo tamanho, com 44 px de toque. */
+    .segmentos {
+      --mat-button-toggle-height: 44px;
       display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
+      width: 100%;
+      max-width: 26rem;
     }
-    .escolha legend {
-      font-size: var(--t-rotulo);
-      font-weight: 650;
-      letter-spacing: 0.055em;
-      text-transform: uppercase;
-      color: var(--texto-suave);
-      padding: 0;
-      margin-bottom: 0.1rem;
+    .segmentos mat-button-toggle {
+      flex: 1;
     }
-    .escolha__apoio {
-      font-size: var(--t-rotulo);
-      color: var(--texto-suave);
+
+    .regime {
+      width: 100%;
+      max-width: 30rem;
     }
-    mat-button-toggle-group.vertical {
-      flex-direction: column;
-      align-items: stretch;
-    }
+
     .como-descobrir {
       background: var(--superficie-2);
       border: 1px solid var(--borda);
-      border-radius: 10px;
-      padding: 0.6rem 0.8rem;
+      border-radius: var(--raio-aviso);
+      padding: 0 var(--espaco-4);
       font-size: var(--t-apoio);
     }
     .como-descobrir summary {
       cursor: pointer;
       font-weight: 600;
       color: var(--serie-0);
+      /* 44 px de toque na linha inteira. */
+      padding: 12px 0;
+      line-height: 20px;
     }
     .como-descobrir ol {
-      margin: 0.6rem 0 0;
+      margin: 0 0 var(--espaco-4);
       padding-left: 1.2rem;
       display: flex;
       flex-direction: column;
-      gap: 0.3rem;
+      gap: var(--espaco-1);
       color: var(--texto-suave);
       line-height: 1.45;
     }
+
     .previa {
+      grid-area: previa;
       position: sticky;
       top: 72px;
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: var(--espaco-2);
       border-left: 4px solid var(--borda);
     }
     .previa[data-semaforo='verde'] {
@@ -495,7 +576,7 @@ const TOTAL_PASSOS = 5;
       color: var(--texto-suave);
     }
     .previa__semaforo {
-      font-size: 1rem;
+      font-size: var(--t-secao);
       font-weight: 700;
     }
     .previa[data-semaforo='verde'] .previa__semaforo {
@@ -513,10 +594,10 @@ const TOTAL_PASSOS = 5;
       color: var(--texto);
     }
     .previa__numeros {
-      margin: 0.3rem 0 0;
+      margin: var(--espaco-1) 0 0;
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
+      gap: var(--espaco-2);
     }
     .previa__numeros dt {
       font-size: var(--t-rotulo);
@@ -527,7 +608,7 @@ const TOTAL_PASSOS = 5;
     }
     .previa__numeros dd {
       margin: 0;
-      font-size: 1rem;
+      font-size: var(--t-secao);
       font-weight: 650;
       font-variant-numeric: tabular-nums;
     }
@@ -535,28 +616,56 @@ const TOTAL_PASSOS = 5;
       color: var(--serie-0);
     }
     .previa__nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       border-top: 1px solid var(--borda);
-      padding-top: 0.5rem;
-      margin-top: 0.25rem;
+      padding-top: var(--espaco-2);
+      margin-top: var(--espaco-1);
     }
+
     .navegacao {
+      grid-area: navegacao;
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      margin-top: 1rem;
+      gap: var(--espaco-2);
     }
     .espaco {
       flex: 1;
     }
+
     @media (max-width: 860px) {
       .colunas {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+          'painel'
+          'previa'
+          'navegacao';
+        grid-template-rows: none;
       }
       .previa {
         position: static;
-        order: -1;
+      }
+      /* Dois números por linha: a prévia cabe em meia tela. Rótulo e valor
+         dividem as linhas da grade (subgrid), então um rótulo que quebra em
+         duas linhas não desalinha o valor do vizinho. */
+      .previa__numeros {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 var(--espaco-4);
+      }
+      .previa__numeros > div {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+      }
+      .previa__numeros dt {
+        align-self: end;
+      }
+      .previa__numeros dd {
+        margin-bottom: var(--espaco-3);
+      }
+      .previa__numeros > div:nth-last-child(-n + 2) dd {
+        margin-bottom: 0;
       }
     }
   `,
@@ -565,8 +674,10 @@ export class Assistente {
   private readonly projetos = inject(ProjetosService);
   private readonly refs = inject(ReferenciasService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   protected readonly TOTAL_PASSOS = TOTAL_PASSOS;
+  protected readonly modelos = MODELOS;
   protected readonly dinheiro = dinheiro;
   protected readonly pct = pct;
   protected readonly referencias = this.refs.referencias;
@@ -574,6 +685,9 @@ export class Assistente {
   protected readonly passo = signal(1);
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
+
+  /** A pergunta do passo atual, que recebe o foco quando o passo muda. */
+  private readonly pergunta = viewChild<ElementRef<HTMLElement>>('pergunta');
 
   protected readonly rascunho = signal<Projeto>(
     novoProjeto(this.refs.referencias(), { apelido: '' }),
@@ -600,6 +714,17 @@ export class Assistente {
       default:
         return 'Não fecha como está';
     }
+  });
+
+  /**
+   * Ninguém deveria ser barrado por não ter dado nome ao projeto. Sem área
+   * informada, fica só "Casa" (antes saía "Casa Projeto").
+   */
+  private readonly apelidoAutomatico = computed(() => {
+    const p = this.rascunho();
+    const casa = p.areaConstruida ? `Casa ${metrosQuadrados(p.areaConstruida)}` : 'Casa';
+    const local = p.bairro.trim() || p.cidade.trim();
+    return local ? `${casa} — ${local}` : casa;
   });
 
   protected alterar(mutacao: (p: Projeto) => void): void {
@@ -635,11 +760,21 @@ export class Assistente {
   }
 
   protected avancar(): void {
-    this.passo.update((n) => Math.min(TOTAL_PASSOS, n + 1));
+    this.irPara(Math.min(TOTAL_PASSOS, this.passo() + 1));
   }
 
   protected voltar(): void {
-    this.passo.update((n) => Math.max(1, n - 1));
+    this.irPara(Math.max(1, this.passo() - 1));
+  }
+
+  /**
+   * Troca de passo e leva o foco à pergunta nova: quem usa leitor de tela
+   * ouve o que mudou, e no celular a tela sobe até ela.
+   */
+  private irPara(passo: number): void {
+    if (passo === this.passo()) return;
+    this.passo.set(passo);
+    afterNextRender(() => this.pergunta()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected async concluir(): Promise<void> {
@@ -664,13 +799,5 @@ export class Assistente {
     } finally {
       this.salvando.set(false);
     }
-  }
-
-  /** Ninguém deveria ser barrado por não ter dado nome ao projeto. */
-  private apelidoAutomatico(): string {
-    const p = this.rascunho();
-    const area = p.areaConstruida ? `${p.areaConstruida} m²` : 'Projeto';
-    const local = p.bairro || p.cidade;
-    return local ? `Casa ${area} — ${local}` : `Casa ${area}`;
   }
 }

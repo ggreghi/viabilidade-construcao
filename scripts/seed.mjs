@@ -25,6 +25,9 @@ process.env.FIREBASE_AUTH_EMULATOR_HOST ??= 'localhost:9099';
 
 initializeApp({ projectId: PROJETO });
 const db = getFirestore();
+// Mesmo ajuste do app (app.config.ts): campos opcionais do domínio, como a
+// `nota` de uma linha de custo, chegam como `undefined`. Ausente é ausente.
+db.settings({ ignoreUndefinedProperties: true });
 const auth = getAuth();
 
 const EMAIL = 'voce@exemplo.com';

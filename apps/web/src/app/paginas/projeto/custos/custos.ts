@@ -3,9 +3,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { dinheiro, lerValorBR, pct, type LinhaCusto } from '@construcao/calculo';
+import { dinheiro, formatarDigitavel, pct, type LinhaCusto } from '@construcao/calculo';
 
 import { Campo } from '../../../compartilhado/campo/campo';
+import { ValorDigitado } from '../../../compartilhado/campo/valor-digitado';
 import { Indicador } from '../../../compartilhado/indicador/indicador';
 import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
 import { ReferenciasService } from '../../../nucleo/referencias.service';
@@ -18,6 +19,7 @@ type Grupo = 'preObra' | 'indiretos';
   imports: [
     NgTemplateOutlet,
     Campo,
+    ValorDigitado,
     Indicador,
     MatIconModule,
     MatCheckboxModule,
@@ -52,14 +54,17 @@ type Grupo = 'preObra' | 'indiretos';
         </div>
 
         <!-- --------------------------------------------- pré-obra -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Projetos e legalização</h2></div>
-          <p class="cartao__apoio">
-            O que precisa estar resolvido antes e depois da obra para a casa poder ser vendida.
-            Os itens marcados com
-            <mat-icon class="inline-icone">priority_high</mat-icon>
-            são os que quase todo mundo esquece — e custam caro quando aparecem no fim.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Projetos e legalização</h2></div>
+            <p class="cartao__apoio">
+              O que precisa estar resolvido antes e depois da obra para a casa poder ser vendida.
+              Os itens marcados com
+              <mat-icon class="marca-esquecido" aria-hidden="true">priority_high</mat-icon
+              ><span class="sr-only">um ponto de exclamação</span>
+              são os que quase todo mundo esquece — e custam caro quando aparecem no fim.
+            </p>
+          </header>
           <ng-container
             [ngTemplateOutlet]="tabela"
             [ngTemplateOutletContext]="{ grupo: 'preObra', linhas: linhasPreObra(), total: r.custoPreObra }"
@@ -67,12 +72,14 @@ type Grupo = 'preObra' | 'indiretos';
         </section>
 
         <!-- --------------------------------------------- indiretos -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Custos indiretos</h2></div>
-          <p class="cartao__apoio">
-            O que corre em paralelo à obra e não aparece em nenhuma etapa. São pequenos
-            individualmente e somam bastante no fim.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Custos indiretos</h2></div>
+            <p class="cartao__apoio">
+              O que corre em paralelo à obra e não aparece em nenhuma etapa. São pequenos
+              individualmente e somam bastante no fim.
+            </p>
+          </header>
           <ng-container
             [ngTemplateOutlet]="tabela"
             [ngTemplateOutletContext]="{ grupo: 'indiretos', linhas: linhasIndiretos(), total: r.custoIndireto }"
@@ -80,12 +87,14 @@ type Grupo = 'preObra' | 'indiretos';
         </section>
 
         <!-- --------------------------------------------- contingência e capital -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Contingência e custo do capital</h2></div>
-          <p class="cartao__apoio">
-            Dois custos invisíveis que decidem se a obra chega ao fim: a reserva para o imprevisto
-            e o preço do dinheiro parado.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Contingência e custo do capital</h2></div>
+            <p class="cartao__apoio">
+              Dois custos invisíveis que decidem se a obra chega ao fim: a reserva para o
+              imprevisto e o preço do dinheiro parado.
+            </p>
+          </header>
 
           <div class="grade-campos">
             <app-campo
@@ -121,6 +130,7 @@ type Grupo = 'preObra' | 'indiretos';
               sufixo="meses"
               [valor]="p.financiamento.meses"
               [referencia]="r.prazoTotalMeses"
+              nomeReferencia="Prazo total do projeto"
               [desabilitado]="!podeEditar()"
               (alterado)="alterar((x) => (x.financiamento.meses = $event))"
             />
@@ -141,60 +151,25 @@ type Grupo = 'preObra' | 'indiretos';
       </div>
     }
 
-    <!-- Tabela reaproveitada pelos dois grupos de custo -->
+    <!--
+      Tabela reaproveitada pelos dois grupos de custo. A caixa "Aplica?" vem
+      primeiro, como numa lista de conferência: no celular ela fica ao lado do
+      nome, e a ordem do Tab é a mesma da leitura.
+    -->
     <ng-template #tabela let-grupo="grupo" let-linhas="linhas" let-total="total">
       <div class="rolagem">
-        <table class="tabela">
+        <table class="tabela tabela-custos tabela-cartoes">
           <thead>
             <tr>
+              <th class="aplica">Aplica?</th>
               <th>Item</th>
               <th class="num">Previsto</th>
               <th class="num">Pago</th>
-              <th class="aplica">Aplica?</th>
             </tr>
           </thead>
           <tbody>
             @for (l of linhas; track l.id) {
               <tr [class.desligada]="!l.aplicavel">
-                <td>
-                  <div class="item">
-                    <span class="item__nome">
-                      {{ l.nome }}
-                      @if (l.destaque) {
-                        <mat-icon class="inline-icone" matTooltip="Custo que iniciantes costumam esquecer">
-                          priority_high
-                        </mat-icon>
-                      }
-                    </span>
-                    @if (l.nota) {
-                      <span class="item__nota">{{ l.nota }}</span>
-                    }
-                  </div>
-                </td>
-                <td class="num">
-                  <input
-                    class="entrada"
-                    type="text"
-                    inputmode="decimal"
-                    [disabled]="!podeEditar() || !l.aplicavel"
-                    [value]="l.valor === null ? '' : l.valor"
-                    [placeholder]="l.aplicavel ? redondo(l.referencia) : '—'"
-                    [attr.aria-label]="'Previsto em ' + l.nome"
-                    (input)="definir(grupo, l.id, 'valor', $event)"
-                  />
-                </td>
-                <td class="num">
-                  <input
-                    class="entrada"
-                    type="text"
-                    inputmode="decimal"
-                    [disabled]="!podeEditar() || !l.aplicavel"
-                    [value]="l.pago || ''"
-                    placeholder="0"
-                    [attr.aria-label]="'Pago em ' + l.nome"
-                    (input)="definir(grupo, l.id, 'pago', $event)"
-                  />
-                </td>
                 <td class="aplica">
                   <mat-checkbox
                     [checked]="l.aplicavel"
@@ -203,15 +178,75 @@ type Grupo = 'preObra' | 'indiretos';
                     (change)="alternarAplicavel(grupo, l.id)"
                   />
                 </td>
+                <td class="celula-principal">
+                  <span class="item__nome">
+                    {{ l.nome }}
+                    @if (l.destaque) {
+                      <mat-icon
+                        class="marca-esquecido"
+                        aria-hidden="true"
+                        matTooltip="Custo que iniciantes costumam esquecer"
+                        >priority_high</mat-icon
+                      >
+                      <span class="sr-only">(custo que iniciantes costumam esquecer)</span>
+                    }
+                  </span>
+                  @if (l.nota) {
+                    <span class="item__nota">{{ l.nota }}</span>
+                  }
+                </td>
+                <td class="num" data-rotulo="Previsto">
+                  @if (l.aplicavel) {
+                    <label
+                      class="campo-compacto"
+                      [class.campo-compacto--estimado]="l.valor === null && redondo(l.referencia) !== 0"
+                    >
+                      <input
+                        appValor="moeda"
+                        #previsto="appValor"
+                        [valor]="l.valor"
+                        [placeholder]="formatarDigitavel(redondo(l.referencia), 'moeda')"
+                        [disabled]="!podeEditar()"
+                        [attr.aria-label]="'Previsto em ' + l.nome"
+                        [attr.aria-invalid]="previsto.invalido() || null"
+                        (valorChange)="definir(grupo, l.id, 'valor', $event)"
+                      />
+                    </label>
+                  } @else {
+                    <span class="suave" aria-hidden="true">—</span><span class="sr-only">Não se aplica</span>
+                  }
+                </td>
+                <td class="num" data-rotulo="Pago">
+                  @if (l.aplicavel) {
+                    <label class="campo-compacto">
+                      <input
+                        appValor="moeda"
+                        #pago="appValor"
+                        [valor]="l.pago || null"
+                        placeholder="0"
+                        [disabled]="!podeEditar()"
+                        [attr.aria-label]="'Pago em ' + l.nome"
+                        [attr.aria-invalid]="pago.invalido() || null"
+                        (valorChange)="definir(grupo, l.id, 'pago', $event)"
+                      />
+                    </label>
+                  } @else {
+                    <span class="suave" aria-hidden="true">—</span><span class="sr-only">Não se aplica</span>
+                  }
+                </td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr>
-              <td><strong>Total</strong></td>
-              <td class="num"><strong>{{ dinheiro(total) }}</strong></td>
-              <td class="num"><strong>{{ dinheiro(totalPago(grupo)) }}</strong></td>
-              <td></td>
+              <td class="aplica so-desktop"></td>
+              <td class="celula-principal"><strong>Total</strong></td>
+              <td class="num" data-rotulo="Previsto">
+                <strong>{{ dinheiro(total) }}</strong>
+              </td>
+              <td class="num" data-rotulo="Pago">
+                <strong>{{ dinheiro(totalPago(grupo)) }}</strong>
+              </td>
             </tr>
           </tfoot>
         </table>
@@ -219,86 +254,71 @@ type Grupo = 'preObra' | 'indiretos';
     </ng-template>
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
-    }
-    .inline-icone {
-      font-size: 0.95rem;
-      width: 0.95rem;
-      height: 0.95rem;
-      vertical-align: -0.17em;
+    .marca-esquecido {
+      font-size: 16px;
+      width: 16px;
+      height: 16px;
+      vertical-align: -0.2em;
       color: var(--amarelo);
+      flex: none;
     }
-    .item {
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-      min-width: 260px;
-      max-width: 460px;
+    .suave {
+      color: var(--texto-suave);
     }
+
+    /* Colunas de valor com largura fixa: as duas tabelas da página alinham
+       Previsto e Pago na mesma vertical. */
+    .tabela-custos .aplica {
+      width: 68px;
+      text-align: center;
+    }
+    .tabela-custos .num {
+      width: 164px;
+    }
+    /* O "!" acompanha a última palavra quando o nome quebra. */
     .item__nome {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
+      display: block;
+    }
+    .item__nome .marca-esquecido {
+      margin-left: 2px;
     }
     .item__nota {
-      font-size: var(--t-rotulo);
-      color: var(--texto-suave);
-      line-height: 1.35;
-    }
-    tr.desligada {
-      opacity: 0.45;
-    }
-    .aplica {
-      text-align: center;
-      width: 64px;
-    }
-    .entrada {
-      /* Alvo de toque: 24px era impossível de acertar com o polegar no
-         canteiro. 36px no desktop, 44px no celular — o mínimo confortável. */
-      min-height: 36px;
-      width: 100%;
-      min-width: 92px;
-      max-width: 130px;
-      padding: 0.3rem 0.4rem;
-      border: 1px solid var(--borda);
-      border-radius: 7px;
-      background: var(--superficie);
-      color: var(--texto);
-      font: inherit;
+      display: block;
+      max-width: 60ch;
+      margin-top: 2px;
       font-size: var(--t-apoio);
-      text-align: right;
-      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+      color: var(--texto-suave);
     }
-    .entrada::placeholder {
-      color: var(--cor-estimado);
-      opacity: 0.75;
-    }
-    .entrada:focus-visible {
-      outline: 2px solid var(--serie-0);
-      outline-offset: -1px;
-      border-color: var(--serie-0);
-    }
-    .entrada:disabled {
-      opacity: 0.6;
+    /* Item que não se aplica: nome em cinza e só um traço no lugar dos
+       valores. Sem opacidade, que derrubaria o contraste do texto. */
+    tr.desligada .item__nome {
+      color: var(--texto-suave);
     }
     tfoot td {
       border-bottom: 0;
       border-top: 2px solid var(--borda-forte);
+      font-variant-numeric: tabular-nums;
     }
 
     @media (max-width: 680px) {
-      .entrada {
-        min-height: 44px;
-        font-size: var(--t-corpo);
+      /* A caixa fica no começo da primeira linha do cartão, alinhada ao nome;
+         a margem negativa compensa o respiro interno do checkbox. */
+      table.tabela-cartoes td.aplica {
+        flex: 0 0 auto;
+        width: auto;
+        align-self: flex-start;
+        margin: -10px -8px 0 -11px;
+      }
+      table.tabela-cartoes td.celula-principal {
+        align-self: flex-start;
+      }
+      /* No celular, item desligado é só a caixa e o nome. */
+      tr.desligada td.num {
+        display: none;
+      }
+      tfoot td {
+        border-top: 0;
       }
     }
   `,
@@ -309,6 +329,7 @@ export class Custos {
 
   protected readonly dinheiro = dinheiro;
   protected readonly pct = pct;
+  protected readonly formatarDigitavel = formatarDigitavel;
 
   protected readonly projeto = this.servico.projeto;
   protected readonly resultado = this.servico.resultado;
@@ -363,16 +384,17 @@ export class Custos {
     return origem.reduce((s, l) => s + (l.aplicavel ? l.pago : 0), 0);
   }
 
-  protected redondo(valor: number): string {
-    return String(Math.round(valor));
+  /** Arredonda o placeholder: centavos em valor estimado só poluem a tabela. */
+  protected redondo(valor: number): number {
+    return Math.round(valor);
   }
 
   protected alterar(mutacao: Parameters<ProjetoAtivoService['alterar']>[0]): void {
     this.servico.alterar(mutacao);
   }
 
-  protected definir(grupo: Grupo, id: string, campo: 'valor' | 'pago', evento: Event): void {
-    const lido = lerValorBR((evento.target as HTMLInputElement).value);
+  /** `lido` já vem da máscara: `null` é célula vazia (usar a referência). */
+  protected definir(grupo: Grupo, id: string, campo: 'valor' | 'pago', lido: number | null): void {
     this.servico.alterar((p) => {
       const linha = (grupo === 'preObra' ? p.preObra : p.indiretos).find((l) => l.id === id);
       if (!linha) return;

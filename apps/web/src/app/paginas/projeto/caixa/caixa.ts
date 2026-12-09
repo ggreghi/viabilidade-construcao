@@ -57,18 +57,10 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
           </p>
         }
 
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Quanto dinheiro você precisa ter, e quando</h2></div>
-          <p class="cartao__apoio">
-            A área abaixo da linha é o capital exposto. O desembolso é distribuído pelas etapas
-            conforme o cronograma de obra — por isso a curva começa devagar, acelera no meio e
-            desacelera no acabamento.
-          </p>
-          <app-grafico-caixa [fluxo]="r.fluxo" />
-        </section>
-
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Prazos</h2></div>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Capital e prazos</h2></div>
+          </header>
           <div class="grade-campos">
             <app-campo
               rotulo="Capital próprio disponível"
@@ -100,13 +92,28 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
           </div>
         </section>
 
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Mês a mês</h2></div>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Quanto dinheiro você precisa ter, e quando</h2></div>
+            <p class="cartao__apoio">
+              A área abaixo da linha é o capital exposto. O desembolso é distribuído pelas etapas
+              conforme o cronograma de obra — por isso a curva começa devagar, acelera no meio e
+              desacelera no acabamento.
+            </p>
+          </header>
+          <app-grafico-caixa [fluxo]="r.fluxo" />
+        </section>
+
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Mês a mês</h2></div>
+            <p class="cartao__apoio so-estreito">Arraste a tabela para o lado para ver todas as colunas.</p>
+          </header>
           <div class="rolagem">
-            <table class="tabela">
+            <table class="tabela tabela-caixa">
               <thead>
                 <tr>
-                  <th class="num">Mês</th>
+                  <th>Mês</th>
                   <th class="num">Saída</th>
                   <th class="num">Entrada</th>
                   <th class="num">Saldo do mês</th>
@@ -117,7 +124,14 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
               <tbody>
                 @for (f of r.fluxo; track f.mes) {
                   <tr [class.pico]="f.mes === r.mesDoPico" [class.venda]="f.entrada > 0">
-                    <td class="num">{{ f.mes }}</td>
+                    <td class="mes">
+                      {{ f.mes }}
+                      @if (f.mes === r.mesDoPico) {
+                        <span class="etiqueta etiqueta--vermelho">pico</span>
+                      } @else if (f.entrada > 0) {
+                        <span class="etiqueta etiqueta--verde">venda</span>
+                      }
+                    </td>
                     <td class="num">{{ f.saida > 0 ? dinheiro(f.saida) : '—' }}</td>
                     <td class="num">{{ f.entrada > 0 ? dinheiro(f.entrada) : '—' }}</td>
                     <td class="num" [class.num-vermelho]="f.saldo < 0">{{ dinheiro(f.saldo) }}</td>
@@ -131,37 +145,54 @@ import { ProjetoAtivoService } from '../../../nucleo/projeto-ativo.service';
             </table>
           </div>
           <p class="legenda-tabela">
-            A linha destacada em vermelho é o mês de maior necessidade de caixa; a em verde é o
-            recebimento da venda.
+            <strong>Pico</strong> é o mês de maior necessidade de caixa; <strong>venda</strong>, o
+            mês em que o dinheiro da venda entra.
           </p>
         </section>
       </div>
     }
   `,
   styles: `
-    .cartao {
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .cartao__titulo h2 {
-      font-size: 1rem;
-    }
-    .cartao__apoio {
-      margin-bottom: 0;
-    }
     .suave {
       color: var(--texto-suave);
     }
-    tr.pico td {
-      background: color-mix(in srgb, var(--vermelho-fundo) 55%, transparent);
+    /* A coluna do mês fica parada enquanto a tabela rola para o lado no
+       celular; por isso todo fundo aqui é opaco (misturado com a superfície,
+       não com transparente). */
+    .tabela-caixa .mes {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--superficie);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
-    tr.venda td {
-      background: color-mix(in srgb, var(--verde-fundo) 55%, transparent);
+    .tabela-caixa th:first-child {
+      left: 0;
+      z-index: 2;
+    }
+    .tabela-caixa .etiqueta {
+      margin-left: var(--espaco-1);
+    }
+    .tabela-caixa tr.pico td {
+      background: color-mix(in srgb, var(--vermelho-fundo) 55%, var(--superficie));
+    }
+    .tabela-caixa tr.venda td {
+      background: color-mix(in srgb, var(--verde-fundo) 55%, var(--superficie));
     }
     .legenda-tabela {
-      font-size: var(--t-rotulo);
+      margin: 0;
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
+    }
+    .legenda-tabela strong {
+      color: var(--texto);
+    }
+    /* Só quando a tabela (620 px) não cabe no cartão. */
+    @media (min-width: 700px) {
+      .so-estreito {
+        display: none;
+      }
     }
   `,
 })

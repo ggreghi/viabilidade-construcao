@@ -88,11 +88,13 @@ const TITULO: Record<Semaforo, string> = {
         </section>
 
         <!-- ------------------------------------------------ indicadores -->
-        <section class="cartao">
-          <div class="cartao__titulo">
-            <h2>Os números do projeto</h2>
-            <span class="rodape-nota">{{ pct(r.pctEstimado) }} ainda é estimativa</span>
-          </div>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo">
+              <h2>Os números do projeto</h2>
+              <span class="rodape-nota">{{ pct(r.pctEstimado) }} ainda é estimativa</span>
+            </div>
+          </header>
 
           <div class="grade-indicadores">
             @for (i of indicadoresPrimarios(); track i.rotulo) {
@@ -121,12 +123,14 @@ const TITULO: Record<Semaforo, string> = {
         </section>
 
         <!-- ------------------------------- ajustar as premissas da conta -->
-        <section class="cartao">
-          <div class="cartao__titulo"><h2>Ajustar as premissas</h2></div>
-          <p class="cartao__apoio">
-            Em vez de somar custos e esperar que o preço cubra, parta do preço que o bairro paga
-            e descubra quanto o projeto suporta.
-          </p>
+        <section class="cartao bloco">
+          <header class="bloco__cabecalho">
+            <div class="cartao__titulo"><h2>Ajustar as premissas</h2></div>
+            <p class="cartao__apoio">
+              Em vez de somar custos e esperar que o preço cubra, parta do preço que o bairro paga
+              e descubra quanto o projeto suporta.
+            </p>
+          </header>
           <div class="grade-campos">
             <app-campo
               rotulo="Preço de venda por m² no bairro"
@@ -181,26 +185,30 @@ const TITULO: Record<Semaforo, string> = {
 
         <!-- ------------------------------------------------ composição -->
         <div class="duas-colunas">
-          <section class="cartao">
-            <div class="cartao__titulo"><h2>Onde vai o dinheiro</h2></div>
-            <p class="cartao__apoio">Até a chave na mão, antes de qualquer custo de venda.</p>
+          <section class="cartao bloco">
+            <header class="bloco__cabecalho">
+              <div class="cartao__titulo"><h2>Onde vai o dinheiro</h2></div>
+              <p class="cartao__apoio">Até a chave na mão, antes de qualquer custo de venda.</p>
+            </header>
             <app-grafico-barras [fatias]="composicao()" [total]="r.custoTotal" />
           </section>
 
-          <section class="cartao">
-            <div class="cartao__titulo"><h2>O que só aparece na venda</h2></div>
-            <p class="cartao__apoio">
-              Custos proporcionais ao preço — a razão pela qual o preço mínimo não é só a soma dos
-              gastos.
-            </p>
+          <section class="cartao bloco">
+            <header class="bloco__cabecalho">
+              <div class="cartao__titulo"><h2>O que só aparece na venda</h2></div>
+              <p class="cartao__apoio">
+                Custos proporcionais ao preço — a razão pela qual o preço mínimo não é só a soma
+                dos gastos.
+              </p>
+            </header>
             <app-grafico-barras [fatias]="custosDeVenda()" [total]="r.precoVenda" />
           </section>
         </div>
 
         <!-- ------------------------------------------------ relatório -->
         <section class="cartao relatorio nao-imprimir">
-          <div>
-            <h2>Resumo de uma página</h2>
+          <div class="relatorio__texto">
+            <div class="cartao__titulo"><h2>Resumo de uma página</h2></div>
             <p class="cartao__apoio">
               Para levar ao banco, ao sócio ou ao contador. Gerado no servidor com estes mesmos
               números.
@@ -237,7 +245,7 @@ const TITULO: Record<Semaforo, string> = {
       border: 1px solid var(--borda);
       border-left: 5px solid var(--borda);
       border-radius: var(--raio);
-      padding: 1rem 1.1rem;
+      padding: 1rem 1.1rem; /* o mesmo do .cartao */
       background: var(--superficie);
     }
     .veredito[data-semaforo='verde'] {
@@ -255,8 +263,8 @@ const TITULO: Record<Semaforo, string> = {
     .veredito__cabecalho {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
-      margin-bottom: 0.4rem;
+      gap: var(--espaco-2);
+      margin-bottom: var(--espaco-2);
     }
     .veredito__cabecalho h2 {
       font-size: var(--t-titulo);
@@ -276,7 +284,7 @@ const TITULO: Record<Semaforo, string> = {
       max-width: 72ch;
     }
     .veredito__motivos {
-      margin: 0.6rem 0 0;
+      margin: var(--espaco-3) 0 0;
       padding-left: 1.15rem;
       display: flex;
       flex-direction: column;
@@ -346,27 +354,29 @@ const TITULO: Record<Semaforo, string> = {
     .respostas {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 0.6rem;
+      gap: var(--espaco-3);
     }
+    /* Os secundários continuam a grade dos primários, sem um respiro a mais
+       entre os dois: o bloco já dá 24 px. */
     .secundarios {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 0 1.4rem;
-      margin-top: 1rem;
-      padding-top: 0.3rem;
+      gap: 0 var(--espaco-6);
+      margin-top: calc(var(--espaco-2) - var(--espaco-6));
+      padding-top: var(--espaco-1);
       border-top: 1px solid var(--borda);
     }
     .rodape-nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       white-space: nowrap;
     }
     .resposta {
       display: flex;
       flex-direction: column;
-      gap: 0.15rem;
-      padding: 0.75rem 0.85rem;
-      border-radius: 10px;
+      gap: var(--espaco-1);
+      padding: var(--espaco-3) var(--espaco-4);
+      border-radius: var(--raio-aviso);
       background: var(--superficie-2);
       border: 1px solid var(--borda);
     }
@@ -374,11 +384,18 @@ const TITULO: Record<Semaforo, string> = {
       border-color: color-mix(in srgb, var(--serie-0) 45%, transparent);
       background: color-mix(in srgb, var(--serie-0) 8%, var(--superficie));
     }
+    /* Duas linhas reservadas para a pergunta: lado a lado, os três valores
+       ficam na mesma altura. Empilhados no celular, não precisa. */
     .resposta__pergunta {
       font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.35;
       min-height: 2.7em;
+    }
+    @media (max-width: 600px) {
+      .resposta__pergunta {
+        min-height: 0;
+      }
     }
     .resposta strong {
       font-size: var(--t-numero);
@@ -391,28 +408,32 @@ const TITULO: Record<Semaforo, string> = {
       color: var(--serie-0);
     }
     .resposta__nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.4;
     }
     .duas-colunas {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+      gap: var(--espaco-4);
     }
     .relatorio {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.8rem;
+      gap: var(--espaco-4);
     }
-    .relatorio h2 {
-      font-size: var(--t-secao);
+    .relatorio__texto {
+      display: flex;
+      flex-direction: column;
+      gap: var(--espaco-1);
+      flex: 1 1 320px;
     }
     .relatorio__acoes {
       display: flex;
-      gap: 0.4rem;
+      flex-wrap: wrap;
+      gap: var(--espaco-2);
       align-items: center;
     }
   `,

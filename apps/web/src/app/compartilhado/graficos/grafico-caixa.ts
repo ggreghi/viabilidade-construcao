@@ -1,20 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { dinheiro, type FluxoMes } from '@construcao/calculo';
 
-const L = 56;
 const R = 14;
 const T = 16;
-const B = 28;
-const LARGURA = 760;
-const ALTURA = 250;
+const B = 26;
 
 /**
  * Saldo de caixa acumulado, mês a mês.
  *
  * É o gráfico que responde à pergunta mais prática do negócio: quanto dinheiro
  * eu preciso ter, em que mês, e quando ele volta. A área abaixo de zero é o
- * capital exposto; o ponto mais fundo é o pico, anotado no gráfico porque é o
- * número que determina se a obra para no meio.
+ * capital exposto; o ponto mais fundo é o pico, marcado no gráfico e escrito
+ * por extenso na legenda, porque é o número que determina se a obra para no
+ * meio.
+ *
+ * O desenho acompanha a largura real do quadro (1 unidade = 1 px), como a
+ * curva S: o texto fica em 11 e 13 px em qualquer tela, em vez de encolher
+ * junto com o gráfico até sumir no celular.
  *
  * SVG escrito à mão, sem biblioteca de gráficos.
  */
@@ -23,20 +35,22 @@ const ALTURA = 250;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = geometria();
+    @let d = dims();
     @if (!g) {
       <p class="vazio">Informe a área construída e o prazo para ver o fluxo de caixa.</p>
     } @else {
       <figure class="moldura">
         <svg
-          [attr.viewBox]="'0 0 ' + LARGURA + ' ' + ALTURA"
+          [attr.viewBox]="'0 0 ' + d.w + ' ' + d.h"
+          [attr.height]="d.h"
           preserveAspectRatio="xMidYMid meet"
           role="img"
           [attr.aria-label]="descricao()"
         >
           <!-- faixas de referência -->
           @for (t of g.marcas; track t.valor) {
-            <line class="grade" [attr.x1]="g.esquerda" [attr.x2]="LARGURA - R" [attr.y1]="t.y" [attr.y2]="t.y" />
-            <text class="rotulo-eixo" [attr.x]="g.esquerda - 8" [attr.y]="t.y + 3.5" text-anchor="end">
+            <line class="grade" [attr.x1]="g.esquerda" [attr.x2]="d.w - R" [attr.y1]="t.y" [attr.y2]="t.y" />
+            <text class="rotulo-eixo" [attr.x]="g.esquerda - 8" [attr.y]="t.y + 4" text-anchor="end">
               {{ t.texto }}
             </text>
           }
@@ -46,42 +60,46 @@ const ALTURA = 250;
           <path class="linha" [attr.d]="g.linha" />
 
           <!-- linha do zero -->
-          <line class="zero" [attr.x1]="g.esquerda" [attr.x2]="LARGURA - R" [attr.y1]="g.yZero" [attr.y2]="g.yZero" />
+          <line class="zero" [attr.x1]="g.esquerda" [attr.x2]="d.w - R" [attr.y1]="g.yZero" [attr.y2]="g.yZero" />
 
-          <!-- pico de necessidade de caixa -->
-          <g class="pico">
+          <!-- pico de necessidade de caixa: o valor vai na legenda -->
+          <g class="pico" [attr.display]="g.pico.valor < 0 ? null : 'none'">
             <line [attr.x1]="g.pico.x" [attr.x2]="g.pico.x" [attr.y1]="g.yZero" [attr.y2]="g.pico.y" />
-            <circle [attr.cx]="g.pico.x" [attr.cy]="g.pico.y" r="4" />
-            <text
-              [attr.x]="g.pico.ancoraX"
-              [attr.y]="g.pico.y + 16"
-              [attr.text-anchor]="g.pico.ancora"
-            >
-              pico: {{ dinheiro(-g.pico.valor) }} (mês {{ g.pico.mes }})
+            <circle [attr.cx]="g.pico.x" [attr.cy]="g.pico.y" r="4.5" />
+            <text [attr.x]="g.pico.rotuloX" [attr.y]="g.pico.y - 10" [attr.text-anchor]="g.pico.ancora">
+              pico
             </text>
           </g>
 
           <!-- meses -->
           @for (m of g.mesesEixo; track m.mes) {
-            <text class="rotulo-eixo" [attr.x]="m.x" [attr.y]="ALTURA - 9" text-anchor="middle">
+            <text class="rotulo-eixo" [attr.x]="m.x" [attr.y]="d.h - 8" text-anchor="middle">
               {{ m.mes }}
             </text>
           }
-          <text class="rotulo-eixo rotulo-eixo--titulo" [attr.x]="LARGURA - R" [attr.y]="ALTURA - 9" text-anchor="end">
-            mês
-          </text>
         </svg>
+
+        <figcaption class="legenda">
+          <span class="chave chave--saldo">Saldo acumulado, por mês do projeto</span>
+          @if (g.pico.valor < 0) {
+            <span class="chave chave--pico">
+              Pico: {{ dinheiro(-g.pico.valor) }} no mês {{ g.pico.mes }}
+            </span>
+          }
+        </figcaption>
       </figure>
     }
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .moldura {
       margin: 0;
       width: 100%;
     }
     svg {
       width: 100%;
-      height: auto;
       display: block;
       overflow: visible;
     }
@@ -115,16 +133,46 @@ const ALTURA = 250;
     }
     .pico text {
       fill: var(--vermelho);
-      font-size: 11px;
-      font-weight: 600;
+      font-size: var(--t-apoio);
+      font-weight: 650;
     }
     .rotulo-eixo {
       fill: var(--texto-suave);
-      font-size: 10px;
+      font-size: var(--t-rotulo);
       font-variant-numeric: tabular-nums;
     }
-    .rotulo-eixo--titulo {
-      font-style: italic;
+    .legenda {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--espaco-1) var(--espaco-4);
+      margin-top: var(--espaco-3);
+      font-size: var(--t-apoio);
+      color: var(--texto-suave);
+    }
+    .chave {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--espaco-2);
+    }
+    .chave::before {
+      content: '';
+      flex: none;
+    }
+    .chave--saldo::before {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--serie-0);
+    }
+    .chave--pico {
+      color: var(--vermelho);
+      font-weight: 600;
+    }
+    .chave--pico::before {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--vermelho);
     }
     .vazio {
       margin: 0;
@@ -136,23 +184,48 @@ const ALTURA = 250;
 export class GraficoCaixa {
   readonly fluxo = input.required<FluxoMes[]>();
 
-  protected readonly LARGURA = LARGURA;
-  protected readonly ALTURA = ALTURA;
   protected readonly R = R;
   protected readonly dinheiro = dinheiro;
+
+  /** Largura medida do quadro; 760 só até a primeira medição. */
+  private readonly largura = signal(760);
+
+  /** Altura proporcional, entre 200 px (celular) e 300 px (desktop largo). */
+  protected readonly dims = computed(() => {
+    const w = Math.max(260, this.largura());
+    return { w, h: Math.round(Math.min(300, Math.max(200, w * 0.3))) };
+  });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const observador = new ResizeObserver(([entrada]) => {
+        const w = Math.round(entrada?.contentRect.width ?? 0);
+        if (w > 0) this.largura.set(w);
+      });
+      observador.observe(host);
+      destroyRef.onDestroy(() => observador.disconnect());
+    });
+  }
 
   protected readonly geometria = computed(() => {
     const fluxo = this.fluxo();
     if (fluxo.length < 2) return null;
 
-    const interna = LARGURA - L - R;
-    const altura = ALTURA - T - B;
-
+    const { w, h } = this.dims();
     const valores = fluxo.map((f) => f.acumulado);
     const minimo = Math.min(0, ...valores);
     const maximo = Math.max(0, ...valores);
     const amplitude = maximo - minimo || 1;
 
+    // Margem esquerda do tamanho do maior rótulo de valor (≈ 6,2 px por
+    // caractere a 11 px), para "-R$ 1.250.000" não sair do quadro.
+    const textos = [maximo, minimo].map((v) => dinheiro(v));
+    const L = Math.max(48, Math.ceil(Math.max(...textos.map((t) => t.length)) * 6.2) + 14);
+
+    const interna = w - L - R;
+    const altura = h - T - B;
     const x = (i: number) => L + (i / (fluxo.length - 1)) * interna;
     const y = (v: number) => T + altura - ((v - minimo) / amplitude) * altura;
 
@@ -164,21 +237,26 @@ export class GraficoCaixa {
     const indicePico = valores.indexOf(minimo);
     const iPico = indicePico >= 0 ? indicePico : 0;
     const xPico = x(iPico);
-    // Aproxima o rótulo da borda sem deixá-lo sair do gráfico.
-    const perto = xPico > LARGURA - 180;
-    const ancora: 'start' | 'end' = perto ? 'end' : 'start';
+    // "pico" à direita do ponto; perto da borda direita, à esquerda.
+    const perto = xPico > w - R - 48;
 
-    const marcas = [maximo, minimo].filter((v) => Math.abs(v) > 0.5).map((valor) => ({
-      valor,
-      y: y(valor),
-      texto: dinheiro(valor),
-    }));
+    // Máximo, zero e mínimo; um rótulo a menos de 16 px do zero sairia
+    // encavalado com ele.
+    const marcas = [
+      { valor: 0, y: yZero, texto: dinheiro(0) },
+      ...[maximo, minimo]
+        .filter((v) => v !== 0 && Math.abs(y(v) - yZero) >= 16)
+        .map((valor) => ({ valor, y: y(valor), texto: dinheiro(valor) })),
+    ];
 
-    // No máximo 13 rótulos de mês, senão vira borrão no celular.
-    const passo = Math.max(1, Math.ceil(fluxo.length / 13));
+    // Um rótulo de mês a cada 44 px, no mínimo; o último sempre aparece e o
+    // que cairia colado nele sai.
+    const cabem = Math.max(2, Math.floor(interna / 44));
+    const passo = Math.max(1, Math.ceil(fluxo.length / cabem));
+    const ultimo = fluxo.length - 1;
     const mesesEixo = fluxo
       .map((f, i) => ({ mes: f.mes, x: x(i), i }))
-      .filter(({ i }) => i % passo === 0 || i === fluxo.length - 1);
+      .filter(({ i, x: xi }) => i === ultimo || (i % passo === 0 && x(ultimo) - xi >= 28));
 
     return {
       esquerda: L,
@@ -192,8 +270,8 @@ export class GraficoCaixa {
         y: y(minimo),
         valor: minimo,
         mes: fluxo[iPico]?.mes ?? 0,
-        ancora,
-        ancoraX: perto ? xPico - 8 : xPico + 8,
+        ancora: (perto ? 'end' : 'start') as 'start' | 'end',
+        rotuloX: perto ? xPico - 8 : xPico + 8,
       },
     };
   });
@@ -203,6 +281,8 @@ export class GraficoCaixa {
     if (!fluxo.length) return 'Fluxo de caixa';
     const minimo = Math.min(0, ...fluxo.map((f) => f.acumulado));
     const fim = fluxo[fluxo.length - 1]?.acumulado ?? 0;
-    return `Saldo de caixa acumulado ao longo de ${fluxo.length - 1} meses. Necessidade máxima de ${dinheiro(-minimo)}, saldo final de ${dinheiro(fim)}.`;
+    // Saldo que nunca fica negativo não tem pico; e dinheiro(-0) sairia "-R$ 0".
+    const pico = minimo < 0 ? ` Necessidade máxima de ${dinheiro(-minimo)},` : ' O saldo não fica negativo;';
+    return `Saldo de caixa acumulado ao longo de ${fluxo.length - 1} meses.${pico} saldo final de ${dinheiro(fim)}.`;
   });
 }

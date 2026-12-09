@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -38,13 +38,25 @@ export type NivelIndicador = 'primario' | 'secundario';
           >
         }
       </div>
-      <strong class="indicador__valor">{{ valor() }}</strong>
+      <strong class="indicador__valor">
+        @if (moeda(); as m) {
+          {{ m.sinal }}<span class="indicador__moeda">R$</span>{{ m.numero }}
+        } @else {
+          {{ valor() }}
+        }
+      </strong>
       @if (explicacao()) {
         <span class="indicador__nota">{{ explicacao() }}</span>
       }
     </div>
   `,
   styles: `
+    /* O cartão mede a própria largura (container query): dois por linha no
+       celular cabem com o número um degrau menor na escala. */
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
     .indicador {
       display: flex;
       flex-direction: column;
@@ -96,10 +108,27 @@ export type NivelIndicador = 'primario' | 'secundario';
       color: var(--texto);
       font-variant-numeric: tabular-nums;
     }
+    /* Frase de leitura, não rótulo: 13 px (11 fica para caixa-alta). */
     .indicador__nota {
-      font-size: var(--t-rotulo);
+      font-size: var(--t-apoio);
       color: var(--texto-suave);
       line-height: 1.4;
+    }
+    /* O símbolo da moeda é contexto, o número é a informação: R$ menor
+       deixa o número mais legível e cabe "R$ 1.234.567" em meia tela. */
+    .indicador__moeda {
+      font-size: var(--t-secao);
+      font-weight: 600;
+      letter-spacing: 0;
+      margin-right: 0.2em;
+    }
+    @container (max-width: 168px) {
+      .indicador {
+        padding: var(--espaco-3);
+      }
+      .indicador__valor {
+        font-size: var(--t-titulo);
+      }
     }
 
     /* ----------------------------------------------------------------
@@ -120,6 +149,11 @@ export type NivelIndicador = 'primario' | 'secundario';
     .indicador[data-nivel='secundario'] .indicador__valor {
       font-size: var(--t-secao);
       font-weight: 600;
+    }
+    .indicador[data-nivel='secundario'] .indicador__moeda {
+      font-size: inherit;
+      font-weight: inherit;
+      margin-right: 0.25em;
     }
     .indicador[data-nivel='secundario'] .indicador__rotulo {
       text-transform: none;
@@ -146,4 +180,10 @@ export class Indicador {
   readonly dica = input<string>('');
   readonly tom = input<TomIndicador>('neutro');
   readonly nivel = input<NivelIndicador>('primario');
+
+  /** "R$ 1.234" separado em sinal e número, para o símbolo ir menor. */
+  protected readonly moeda = computed(() => {
+    const m = /^(-?)R\$\s*(\S.*)$/.exec(this.valor());
+    return m ? { sinal: m[1], numero: m[2] } : null;
+  });
 }
